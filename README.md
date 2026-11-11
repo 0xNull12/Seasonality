@@ -17,6 +17,6 @@ The logic of Serene Seasons has been fully replicated and works flawlessly (exce
 ### Want a Feature?
 If you’d like a feature in this mod that Serene Seasons might not have,
 
-please request it on this mod’s GitHub Issue Tracker, and I’ll see if it’s feasible or possible to add it.
+please request it on this mod’s Codeberg Issue Tracker, and I’ll see if it’s feasible or possible to add it.
 
 > The source code contains 6,307 lines of code (10/11/2026)
