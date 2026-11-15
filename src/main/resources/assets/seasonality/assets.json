@@ -1,41 +1,6 @@
 {
   "textures": [
     {
-      "name": "greenhouse_glass",
-      "type": "block",
-      "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/blocks/greenhouse_glass.png"
-    },
-    {
-      "name": "season_sensor_side",
-      "type": "block",
-      "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/blocks/season_sensor_side.png"
-    },
-    {
-      "name": "season_sensor_spring_top",
-      "type": "block",
-      "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/blocks/season_sensor_spring_top.png"
-    },
-    {
-      "name": "season_sensor_summer_top",
-      "type": "block",
-      "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/blocks/season_sensor_summer_top.png"
-    },
-    {
-      "name": "season_sensor_autumn_top",
-      "type": "block",
-      "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/blocks/season_sensor_autumn_top.png"
-    },
-    {
-      "name": "season_sensor_winter_top",
-      "type": "block",
-      "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/blocks/season_sensor_winter_top.png"
-    },
-    {
-      "name": "ss_icon",
-      "type": "item",
-      "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/items/ss_icon.png"
-    },
-    {
       "name": "season_clock_00",
       "type": "item",
       "url": "https://raw.githubusercontent.com/Glitchfiend/SereneSeasons/master/src/main/resources/assets/sereneseasons/textures/items/season_clock_00.png"
