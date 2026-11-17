@@ -24,18 +24,18 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public class ItemRegistry {
     public static void registerItems() {
-        registerItem(new ItemTemporalChronometer(), "season_clock");
-        
-        // Mod Icon (TODO: Crear el icono del mod -- Create the mod icon)
-        Item icon = new Item().setRegistryName(Seasonality.MOD_ID, "seasonality_icon").setTranslationKey("seasonality_icon");
-
+        registerItem(new ItemTemporalChronometer(), "season_clock", true);        
+        Item icon = new Item();
+		registerItem(icon, "seasonality_icon", false);
         ForgeRegistries.ITEMS.register(icon);
     }
 
-    private static void registerItem(Item item, String name) {
+    private static void registerItem(Item item, String name, boolean AddToTab) {
         item.setRegistryName(Seasonality.MOD_ID, name);
         item.setTranslationKey(name);
-        item.setCreativeTab(SeasonalityCreativeTab.INSTANCE);
+        if(AddToTab) {
+			item.setCreativeTab(SeasonalityCreativeTab.INSTANCE);
+		}
         ForgeRegistries.ITEMS.register(item);
         Seasonality.proxy.registerItemSided(item);
     }
