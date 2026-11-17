@@ -48,6 +48,7 @@ import net.minecraft.world.World;
 import java.util.Random;
 
 public class BlockTemporalSensor extends BlockContainer implements ISeasonalityBlock {
+	public static final boolean DEBUG_SENSORS = false;
     public static final PropertyInteger POWER = PropertyInteger.create("power", 0, 15);
     public static final AxisAlignedBB BOUNDING_BOX = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.375D, 1.0D);
 
@@ -124,7 +125,9 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
 
         Block nextBlock = getBlockForType(nextType);
         if (nextBlock == null) {
-            Seasonality.LOGGER.error("Cannot switch sensor at {}: block for {} is null", pos, nextType);
+            if(DEBUG_SENSORS) {
+				Seasonality.LOGGER.error("Cannot switch sensor at {}: block for {} is null", pos, nextType);
+			}
             return false;
         }
 
@@ -138,7 +141,9 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
             ((BlockTemporalSensor) nextBlock).updatePower(world, pos);
         }
 
-        Seasonality.LOGGER.info("Sensor at {} switched: {} -> {}", pos, currentType.getName(), nextType.getName());
+        if(DEBUG_SENSORS) {
+			Seasonality.LOGGER.info("The sensor in {} changed state: {} -> {}", pos, currentType.getName(), nextType.getName());
+		}
         return true;
     }
 
@@ -167,13 +172,6 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
                 break;
             default:
                 result = null;
-        }
-
-        if (result == null) {
-            Seasonality.LOGGER.warn(
-                    "The block for detector type ‘{}’ is null",
-                    type.getName()
-            );
         }
 
         return result;

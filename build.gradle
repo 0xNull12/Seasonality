@@ -145,6 +145,9 @@ dependencies {
         testImplementation 'org.junit.jupiter:junit-jupiter:5.7.1'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     }
+    
+    compileOnly rfg.deobf('curse.maven:weather-2-remastered-695602:7670711')
+    compileOnly files('libs/coroutil-1.12.1-1.2.37.jar')
 }
 
 apply from: 'gradle/scripts/dependencies.gradle'

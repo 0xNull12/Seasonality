@@ -22,6 +22,7 @@ import com.oxnull.seasonality.handler.NetworkDispatcher;
 import com.oxnull.seasonality.handler.season.*;
 import com.oxnull.seasonality.season.TemporalCalendar;
 import com.oxnull.seasonality.util.SeasonalColorUtil;
+import com.oxnull.seasonality.core.Seasonality;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.biome.BiomeColorHelper;
 import net.minecraftforge.common.MinecraftForge;
@@ -46,6 +47,10 @@ public class EventBusRegistrar {
 
         if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT) {
             registerSeasonColourHandlers();
+        }
+        if(com.oxnull.seasonality.compat.weather2.Weather2Compat.isLoaded()) {
+            MinecraftForge.EVENT_BUS.register(new com.oxnull.seasonality.compat.weather2.Weather2SeasonalBridge());
+            Seasonality.LOGGER.info("[Seasonality] The seasonal compatibility bridge with Weather2 Remastered has been enabled");
         }
     }
 
