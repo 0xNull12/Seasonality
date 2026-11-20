@@ -30,6 +30,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
@@ -61,32 +62,29 @@ public class ClimateRecalculationHandler {
     }
 
     @SubscribeEvent
-    public void onWorldTick(TickEvent.WorldTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.side != Side.SERVER) return;
-        World world = event.world;
-        if (!isRecalculationEnabled(world)) return;
+	public void onWorldTick(TickEvent.WorldTickEvent event) {
+		if (event.phase != TickEvent.Phase.END || event.side != Side.SERVER) return;
+		World world = event.world;
+		if (!isRecalculationEnabled(world)) return;
 
-        if (--recalculationCooldown <= 0) {
-            recalculationCooldown = RECALCULATION_INTERVAL;
-            checkPlayerMovement(world);
-        }
-        if (recalculationQueue.isEmpty()) return;
+		if (--recalculationCooldown <= 0) {
+			recalculationCooldown = RECALCULATION_INTERVAL;
+			checkPlayerMovement(world);
+		}
+		if (recalculationQueue.isEmpty()) return;
 
-        int processed = 0;
-        AnnualSeason.SubPhase subPhase = SeasonalityAPI.getTemporalState(world).getSubPhase();
+		int budget = Math.max(1, ClimateConfig.general.chunksPerTick);
+		int processed = 0;
+		AnnualSeason.SubPhase subPhase = SeasonalityAPI.getTemporalState(world).getSubPhase();
 
-        while (!recalculationQueue.isEmpty() && processed < 20) {
-            Chunk chunk = recalculationQueue.poll();
-            if (chunk == null || chunk.unloadQueued || !chunk.isLoaded()) continue;
-
-            if (processChunk(world, chunk, subPhase)) {
-                processed++;
-                ChunkTimestampTracker.setChunkTimeStamp(chunk, currentTimeMinutes());
-            } else {
-                recalculationQueue.offer(chunk);
-            }
-        }
-    }
+		while (processed < budget && !recalculationQueue.isEmpty()) {
+			Chunk chunk = recalculationQueue.poll();
+			if (chunk == null || chunk.unloadQueued || !chunk.isLoaded()) continue;
+			processChunk(world, chunk, subPhase);
+			ChunkTimestampTracker.setChunkTimeStamp(chunk, currentTimeMinutes());
+			processed++;
+		}
+	}
 
     private void scheduleChunksAroundPlayer(World world, int centerX, int centerZ, int currentTime) {
         int radius = 5;
@@ -145,35 +143,49 @@ public class ClimateRecalculationHandler {
     }
 
     private boolean processChunk(World world, Chunk chunk, AnnualSeason.SubPhase subPhase) {
-        boolean success = true;
-        int baseX = chunk.x * 16;
-        int baseZ = chunk.z * 16;
-        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+		int baseX = chunk.x << 4;
+		int baseZ = chunk.z << 4;
+		IChunkProvider provider = world.getChunkProvider();
+		byte[] biomeIds = chunk.getBiomeArray();
+		BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+		boolean changed = false;
 
-        for (int x = 0; x < 16; ++x) {
-            for (int z = 0; z < 16; ++z) {
-                mutablePos.setPos(baseX + x, 0, baseZ + z);
-                BlockPos precipPos = chunk.getPrecipitationHeight(mutablePos);
-                BlockPos downPos = precipPos.down();
-                if (world.canBlockFreezeWater(downPos)) {
-                    success &= world.setBlockState(downPos, Blocks.ICE.getDefaultState(), 2);
-                }
-                if (world.canSnowAt(precipPos, true)) {
-                    success &= world.setBlockState(precipPos, Blocks.SNOW_LAYER.getDefaultState(), 2);
-                }
+		for (int x = 0; x < 16; ++x) {
+			for (int z = 0; z < 16; ++z) {
+				if (!neighborsLoaded(provider, chunk, x, z)) continue;
+				Biome biome = Biome.getBiomeForId(biomeIds[(z << 4) | x] & 255);
+				if (biome == null) continue;
 
-                if (shouldMelt(world, precipPos, subPhase)) {
-                    if (world.getBlockState(downPos).getBlock() == Blocks.ICE) {
-                        success &= world.setBlockState(downPos, Blocks.WATER.getDefaultState(), 2);
-                    }
-                    if (world.getBlockState(precipPos).getBlock() == Blocks.SNOW_LAYER) {
-                        success &= world.setBlockState(precipPos, Blocks.AIR.getDefaultState(), 2);
-                    }
-                }
-            }
-        }
-        return success;
-    }
+				mutablePos.setPos(baseX + x, 0, baseZ + z);
+				BlockPos precipPos = chunk.getPrecipitationHeight(mutablePos);
+				BlockPos downPos = precipPos.down();
+
+				if (world.canBlockFreezeWater(downPos)) {
+					changed |= world.setBlockState(downPos, Blocks.ICE.getDefaultState(), 2);
+				}
+				if (world.canSnowAt(precipPos, true)) {
+					changed |= world.setBlockState(precipPos, Blocks.SNOW_LAYER.getDefaultState(), 2);
+				}
+				if (SeasonalityASMHelper.getFloatTemperature(subPhase, biome, precipPos) >= 0.15F) {
+					if (chunk.getBlockState(downPos).getBlock() == Blocks.ICE) {
+						changed |= world.setBlockState(downPos, Blocks.WATER.getDefaultState(), 2);
+					}
+					if (chunk.getBlockState(precipPos).getBlock() == Blocks.SNOW_LAYER) {
+						changed |= world.setBlockState(precipPos, Blocks.AIR.getDefaultState(), 2);
+					}
+				}
+			}
+		}
+		return changed;
+	}
+	
+	private static boolean neighborsLoaded(IChunkProvider provider, Chunk chunk, int x, int z) {
+		if (x == 0  && provider.getLoadedChunk(chunk.x - 1, chunk.z) == null) return false;
+		if (x == 15 && provider.getLoadedChunk(chunk.x + 1, chunk.z) == null) return false;
+		if (z == 0  && provider.getLoadedChunk(chunk.x, chunk.z - 1) == null) return false;
+		if (z == 15 && provider.getLoadedChunk(chunk.x, chunk.z + 1) == null) return false;
+		return true;
+	}
 
     @SubscribeEvent
     public void onChunkUnLoaded(ChunkEvent.Unload event) {

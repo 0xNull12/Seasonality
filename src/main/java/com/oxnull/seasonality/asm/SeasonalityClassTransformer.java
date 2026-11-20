@@ -58,21 +58,19 @@ public class SeasonalityClassTransformer implements IClassTransformer {
         COMPAT_CLASSES.add("sereneseasons.season.SeasonASMHelper");
         COMPAT_CLASSES.add("sereneseasons.season.SeasonTime");
         COMPAT_CLASSES.add("sereneseasons.season.SeasonSavedData");
+        COMPAT_CLASSES.add("sereneseasons.config.FertilityConfig");
     }
-
+	
+	// Laziness is on the rise. Avoid crashes
     @Override
-    public byte[] transform(String name, String transformedName, byte[] basicClass) {
-        if (transformedName.startsWith("sereneseasons.")) {
-            System.out.println("[Seasonailty-compat] Transformer sees: " + transformedName +
-                             " (already loaded: " + (basicClass != null) + ")");
-        }
-        if (basicClass != null) return basicClass;
-        if (COMPAT_CLASSES.contains(transformedName)) {
-            System.out.println("[Seasonality-compat] Generating: " + transformedName);
-            return generateCompatClass(transformedName);
-        }
-        return basicClass;
-    }
+	public byte[] transform(String name, String transformedName, byte[] basicClass) {
+		if(basicClass != null) return basicClass;
+		if(transformedName.startsWith("sereneseasons.")) {
+			System.out.println("[Seasonality-compat] Automatic capture and generation of: " + transformedName);
+			return generateCompatClass(transformedName);
+		}
+		return basicClass;
+	}
     
     private void emitColorMethod(ClassWriter cw, String methodName, String desc) {
         boolean isFloat = desc.endsWith(")F");
@@ -133,8 +131,14 @@ public class SeasonalityClassTransformer implements IClassTransformer {
             case "sereneseasons.season.SeasonSavedData":
                 generateSeasonSavedData(cw);
                 break;
+            case "sereneseasons.config.FertilityConfig":
+				generateFertilityConfig(cw);
+				break;
+			case "sereneseasons.config.FertilityConfig$SeasonFertility":
+				generateSeasonFertilitySubClass(cw);
+				break;
             default:
-                return null;
+                return generateGenericStubClass(cw, className);
         }
         
         byte[] out = cw.toByteArray();
@@ -953,4 +957,111 @@ public class SeasonalityClassTransformer implements IClassTransformer {
         mv.visitEnd();
         cw.visitEnd();
     }
+	
+    private void generateFertilityConfig(ClassWriter cw) {
+		cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "sereneseasons/config/FertilityConfig", null, "java/lang/Object", null);
+		cw.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "generateSeasons", "Z", null, null).visitEnd();
+		cw.visitField(
+			Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, 
+			"seasonal_fertility", 
+			"Lsereneseasons/config/FertilityConfig$SeasonFertility;", 
+			null, 
+			null
+		).visitEnd();
+
+		// Standard Builder
+		MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+		mv.visitCode();
+		mv.visitVarInsn(Opcodes.ALOAD, 0);
+		mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+		mv.visitInsn(Opcodes.RETURN);
+		mv.visitMaxs(1, 1);
+		mv.visitEnd();
+
+		// Static initializer
+		mv = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+		mv.visitCode();
+		
+		// Set generateSeasons = true
+		mv.visitInsn(Opcodes.ICONST_1);
+		mv.visitFieldInsn(Opcodes.PUTSTATIC, "sereneseasons/config/FertilityConfig", "generateSeasons", "Z");
+		
+		// Instance the object of the internal subclass in the variable
+		mv.visitTypeInsn(Opcodes.NEW, "sereneseasons/config/FertilityConfig$SeasonFertility");
+		mv.visitInsn(Opcodes.DUP);
+		mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "sereneseasons/config/FertilityConfig$SeasonFertility", "<init>", "()V", false);
+		mv.visitFieldInsn(Opcodes.PUTSTATIC, "sereneseasons/config/FertilityConfig", "seasonal_fertility", "Lsereneseasons/config/FertilityConfig$SeasonFertility;");
+		
+		mv.visitInsn(Opcodes.RETURN);
+		mv.visitMaxs(2, 0);
+		mv.visitEnd();
+		cw.visitEnd();
+	}
+
+
+    // Create a completely empty but valid class for ANY other unknown route (I'm too lazy to list every route)
+    private byte[] generateGenericStubClass(ClassWriter cw, String className) {
+        String internalName = className.replace('.', '/');
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null);
+        //Empty constructor so that CleanroomMC doesn't throw a VerifyError
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+    
+    private void generateSeasonFertilitySubClass(ClassWriter cw) {
+		// Define the internal subclass of Serene Seasons
+		cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "sereneseasons/config/FertilityConfig$SeasonFertility", null, "java/lang/Object", null);
+
+		// Create 4 fields that many mods are looking for [spring_crops, summer_crops, autumn_crops, winter_crops]
+		cw.visitField(Opcodes.ACC_PUBLIC, "spring_crops", "[Ljava/lang/String;", null, null).visitEnd();
+		cw.visitField(Opcodes.ACC_PUBLIC, "summer_crops", "[Ljava/lang/String;", null, null).visitEnd();
+		cw.visitField(Opcodes.ACC_PUBLIC, "autumn_crops", "[Ljava/lang/String;", null, null).visitEnd();
+		cw.visitField(Opcodes.ACC_PUBLIC, "winter_crops", "[Ljava/lang/String;", null, null).visitEnd();
+
+		// Constructor: Automatically fills in the fields with values from AgriculturalConfig
+		MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+		mv.visitCode();
+		
+		// Calls the Object constructor
+		mv.visitVarInsn(Opcodes.ALOAD, 0);
+		mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+
+		// Copy springCrops to the Serene Seasons virtual field
+		mv.visitVarInsn(Opcodes.ALOAD, 0);
+		mv.visitFieldInsn(Opcodes.GETSTATIC, "com/oxnull/seasonality/config/AgriculturalConfig", "fertility", "Lcom/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility;");
+		mv.visitFieldInsn(Opcodes.GETFIELD, "com/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility", "springCrops", "[Ljava/lang/String;");
+		mv.visitFieldInsn(Opcodes.PUTFIELD, "sereneseasons/config/FertilityConfig$SeasonFertility", "spring_crops", "[Ljava/lang/String;");
+
+		// Copy summerCrops
+		mv.visitVarInsn(Opcodes.ALOAD, 0);
+		mv.visitFieldInsn(Opcodes.GETSTATIC, "com/oxnull/seasonality/config/AgriculturalConfig", "fertility", "Lcom/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility;");
+		mv.visitFieldInsn(Opcodes.GETFIELD, "com/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility", "summerCrops", "[Ljava/lang/String;");
+		mv.visitFieldInsn(Opcodes.PUTFIELD, "sereneseasons/config/FertilityConfig$SeasonFertility", "summer_crops", "[Ljava/lang/String;");
+
+		// CCopy autumnCrops
+		mv.visitVarInsn(Opcodes.ALOAD, 0);
+		mv.visitFieldInsn(Opcodes.GETSTATIC, "com/oxnull/seasonality/config/AgriculturalConfig", "fertility", "Lcom/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility;");
+		mv.visitFieldInsn(Opcodes.GETFIELD, "com/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility", "autumnCrops", "[Ljava/lang/String;");
+		mv.visitFieldInsn(Opcodes.PUTFIELD, "sereneseasons/config/FertilityConfig$SeasonFertility", "autumn_crops", "[Ljava/lang/String;");
+
+		// Copy winterCrops
+		mv.visitVarInsn(Opcodes.ALOAD, 0);
+		mv.visitFieldInsn(Opcodes.GETSTATIC, "com/oxnull/seasonality/config/AgriculturalConfig", "fertility", "Lcom/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility;");
+		mv.visitFieldInsn(Opcodes.GETFIELD, "com/oxnull/seasonality/config/AgriculturalConfig$SeasonalFertility", "winterCrops", "[Ljava/lang/String;");
+		mv.visitFieldInsn(Opcodes.PUTFIELD, "sereneseasons/config/FertilityConfig$SeasonFertility", "winter_crops", "[Ljava/lang/String;");
+
+		mv.visitInsn(Opcodes.RETURN);
+		mv.visitMaxs(2, 1);
+		mv.visitEnd();
+
+		cw.visitEnd();
+	}
 }

@@ -1,13 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "forge:ore_shaped",
   "pattern": [
     "GSG",
     "SGS",
     "GSG"
   ],
   "key": {
-    "G": { "item": "minecraft:glass" },
-    "S": { "item": "minecraft:sand" }
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "type": "forge:ore_dict",
+      "ore": "sand"
+    }
   },
   "result": {
     "item": "seasonality:greenhouse_glass",

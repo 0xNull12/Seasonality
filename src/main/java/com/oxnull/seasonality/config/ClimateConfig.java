@@ -44,5 +44,9 @@ public class ClimateConfig {
         @Config.Comment("Minutes that must pass since a chunk's las recalculation before it can be recalculated again. 0 = always recalculate")
         @Config.RangeInt(min = 0, max = 1440)
         public int timeToRecalculateSnow = 20;
+        
+        @Config.Comment("Max chunks processed per world tick for snow/ice recalculation. Lower = smoother TPS, slower spread.")
+		@Config.RangeInt(min = 1, max = 64)
+		public int chunksPerTick = 4;
     }
 }

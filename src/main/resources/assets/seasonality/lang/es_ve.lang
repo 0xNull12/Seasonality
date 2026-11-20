@@ -1,0 +1,40 @@
+itemGroup.tabSeasonality=Temporadas del Año
+
+# Bloques
+tile.greenhouse_glass.name=Cristal de Vivero
+tile.season_sensor_spring.name=Sensor de Época (Primavera)
+tile.season_sensor_summer.name=Sensor de Época (Verano)
+tile.season_sensor_autumn.name=Sensor de Época (Otoño)
+tile.season_sensor_winter.name=Sensor de Época (Invierno)
+
+# Items
+item.season_clock.name=Reloj de las Estaciones
+item.seasonality_icon.name=Icono de Temporadas
+
+# Sub-Fases
+commands.seasonality.phase.early_spring=Comienzo de Primavera
+commands.seasonality.phase.mid_spring=Mitad de Primavera
+commands.seasonality.phase.late_spring=Finales de Primavera
+commands.seasonality.phase.early_summer=Comienzo de Verano
+commands.seasonality.phase.mid_summer=Mitad de Verano
+commands.seasonality.phase.late_summer=Finales de Verano
+commands.seasonality.phase.early_autumn=Comienzo de Otoño
+commands.seasonality.phase.mid_autumn=Mitad de Otoño
+commands.seasonality.phase.late_autumn=Finales de Otoño
+commands.seasonality.phase.early_winter=Comienzo de Invierno
+commands.seasonality.phase.mid_winter=Mitad de Invierno
+commands.seasonality.phase.late_winter=Finales de Invierno
+
+# Comandos
+commands.seasonality.usage=/seasonality <getseason|setseason> [subfase]
+commands.seasonality.getseason=Estación de ahorita: %s. Falta para la otra fase: %s días, %s horas
+commands.seasonality.setseason.success=Estación cambiada fino a %s
+commands.seasonality.setseason.fail=Esa sub-fase no existe: %s
+
+# Tooltips de Fertilidad de Cultivos
+tooltip.seasonality.fertile_season=Se da bien en:
+tooltip.seasonality.season.spring=§2Primavera
+tooltip.seasonality.season.summer=§eVerano
+tooltip.seasonality.season.autumn=§6Otoño
+tooltip.seasonality.season.winter=§bInvierno
+tooltip.seasonality.season.all=§dCualquier Época

@@ -25,6 +25,7 @@ import com.oxnull.seasonality.init.ConfigLoader;
 import com.oxnull.seasonality.season.SeasonalityASMHelper;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockIce;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
@@ -60,35 +61,44 @@ public class StochasticClimateHandler {
             default:           randChance = 4;  break;
         }
 
-        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         Iterator<Chunk> iterator = world.getPersistentChunkIterable(world.getPlayerChunkMap().getChunkIterator());
 
         while (iterator.hasNext()) {
             Chunk chunk = iterator.next();
-            if (world.rand.nextInt(randChance) != 0) continue;
-            int x = chunk.x << 4;
-            int z = chunk.z << 4;
-            int randOffset = world.rand.nextInt(256);
-            
-            mutablePos.setPos(x + (randOffset & 15), 0, z + ((randOffset >> 4) & 15));
-            BlockPos precipPos = world.getPrecipitationHeight(mutablePos);
-            Biome biome = world.getBiome(precipPos);
+            if(chunk == null || !chunk.isLoaded() || chunk.unloadQueued) continue;
+            if(world.rand.nextInt(randChance) != 0) continue;
+            int baseX = chunk.x << 4;
+            int baseZ = chunk.z << 4;
+            int off = world.rand.nextInt(256);
+            int px = baseX + (off & 15);
+            int pz = baseZ + ((off >> 4) & 15);
+            pos.setPos(px, 0, pz);
+            Biome biome = chunk.getBiome(pos, world.getBiomeProvider());
+            if(!BiomeClimateRegistry.isAffectedBySeasons(biome)) continue;
 
-            if (!BiomeClimateRegistry.isAffectedBySeasons(biome)) continue;
+            int topY = chunk.getPrecipitationHeight(pos).getY();
+            if(topY <= 0) continue;
 
-            boolean firstBlock = true;
-            for (int y = precipPos.getY(); y >= 0; y--) {
-                mutablePos.setY(y);
-                Block block = world.getBlockState(mutablePos).getBlock();
-                if (block == Blocks.SNOW_LAYER && SeasonalityASMHelper.getFloatTemperature(world, biome, mutablePos) >= 0.15F) {
-                    world.setBlockToAir(mutablePos);
-                    break;
+            pos.setPos(px, topY, pz);
+            if(SeasonalityASMHelper.getFloatTemperature(world, biome, pos) < 0.15F) continue;
+            IBlockState topState = chunk.getBlockState(pos);
+            Block topBlock = topState.getBlock();
+
+            if(topBlock == Blocks.SNOW_LAYER) {
+                world.setBlockToAir(pos);
+                continue;
+            }
+            if(topBlock == Blocks.ICE) {
+                ((BlockIce) Blocks.ICE).turnIntoWater(world, pos);
+                continue;
+            }
+
+            if(!topState.isOpaqueCube() && topY - 1 >= 0) {
+                pos.setPos(px, topY - 1, pz);
+                if(chunk.getBlockState(pos).getBlock() == Blocks.ICE) {
+                    ((BlockIce) Blocks.ICE).turnIntoWater(world, pos);
                 }
-                if (!firstBlock && block == Blocks.ICE && SeasonalityASMHelper.getFloatTemperature(world, biome, mutablePos) >= 0.15F) {
-                    ((BlockIce) Blocks.ICE).turnIntoWater(world, mutablePos);
-                    break;
-                }
-                firstBlock = false;
             }
         }
     }

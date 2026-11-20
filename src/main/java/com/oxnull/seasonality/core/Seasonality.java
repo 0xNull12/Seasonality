@@ -18,12 +18,14 @@ package com.oxnull.seasonality.core;
 
 import com.oxnull.seasonality.assets.RuntimeAssets;
 import com.oxnull.seasonality.command.SeasonalityCommand;
+import com.oxnull.seasonality.handler.client.SeasonColorRefreshHandler;
 import com.oxnull.seasonality.init.ConfigLoader;
 import com.oxnull.seasonality.init.BlockRegistry;
 import com.oxnull.seasonality.init.CropFertilityCache;
 import com.oxnull.seasonality.init.EventBusRegistrar;
 import com.oxnull.seasonality.init.ItemRegistry;
 import com.oxnull.seasonality.proxy.CommonProxy;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
@@ -35,6 +37,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Set;
 
 @Mod(
     modid = Seasonality.MOD_ID,
@@ -47,7 +52,7 @@ public class Seasonality {
 
     public static final String MOD_ID = "seasonality";
     public static final String MOD_NAME = "Seasonality";
-    public static final String VERSION = "0.1.0-beta";
+    public static final String VERSION = "0.1.1-beta";
     
     public static final Logger LOGGER = LogManager.getLogger(MOD_NAME);
 
@@ -88,17 +93,72 @@ public class Seasonality {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         proxy.registerEventListeners();
-        LOGGER.info("Seasonality loaded enjoy the seasons of the year! Does anyone actually read the game log?");
+        LOGGER.info("Seasonality loaded, enjoy the seasons of the year! Does anyone actually read the game log? And if so. How are you?");
         ConfigLoader.init(configDirectory);
+        if(event.getSide().isClient()) {
+            MinecraftForge.EVENT_BUS.register(new SeasonColorRefreshHandler());
+        }
     }
 
     @Mod.EventHandler
-    public void postInit(FMLPostInitializationEvent event) {
-        proxy.registerPostEventListeners();
-        CropFertilityCache.init();
-        EventBusRegistrar.registerPostInitHandlers();
-    }
-    
+	public void postInit(FMLPostInitializationEvent event) {
+		proxy.registerPostEventListeners();
+		EventBusRegistrar.registerPostInitHandlers();
+
+		CropFertilityCache.init();
+
+		// Compatibility with mods that modify the Serene Seasons configuration to add their own crops
+		try {
+			Class<?> fertilityConfigClass = Class.forName("sereneseasons.config.FertilityConfig");
+			Field seasonalFertilityField = fertilityConfigClass.getDeclaredField("seasonal_fertility");
+			seasonalFertilityField.setAccessible(true);
+			
+			Object ssConfig = seasonalFertilityField.get(null);
+			if(ssConfig != null) {
+				Class<?> seasonFertilityClass = Class.forName("sereneseasons.config.FertilityConfig$SeasonFertility");
+				Field springField = seasonFertilityClass.getDeclaredField("spring_crops");
+				Field summerField = seasonFertilityClass.getDeclaredField("summer_crops");
+				Field autumnField = seasonFertilityClass.getDeclaredField("autumn_crops");
+				Field winterField = seasonFertilityClass.getDeclaredField("winter_crops");
+				
+				springField.setAccessible(true);
+				summerField.setAccessible(true);
+				autumnField.setAccessible(true);
+				winterField.setAccessible(true);
+				
+				String[] ssSpring = (String[]) springField.get(ssConfig);
+				String[] ssSummer = (String[]) summerField.get(ssConfig);
+				String[] ssAutumn = (String[]) autumnField.get(ssConfig);
+				String[] ssWinter = (String[]) winterField.get(ssConfig);
+				
+				Method initCropsMethod = CropFertilityCache.class.getDeclaredMethod(
+					"initSeasonCrops", String[].class, Set.class, int.class
+				);
+				initCropsMethod.setAccessible(true);
+				
+				Field springPlantsField = CropFertilityCache.class.getDeclaredField("springPlants");
+				Field summerPlantsField = CropFertilityCache.class.getDeclaredField("summerPlants");
+				Field autumnPlantsField = CropFertilityCache.class.getDeclaredField("autumnPlants");
+				Field winterPlantsField = CropFertilityCache.class.getDeclaredField("winterPlants");
+				
+				springPlantsField.setAccessible(true);
+				summerPlantsField.setAccessible(true);
+				autumnPlantsField.setAccessible(true);
+				winterPlantsField.setAccessible(true);
+				
+				initCropsMethod.invoke(null, ssSpring, (Set<String>) springPlantsField.get(null), 1);
+				initCropsMethod.invoke(null, ssSummer, (Set<String>) summerPlantsField.get(null), 2);
+				initCropsMethod.invoke(null, ssAutumn, (Set<String>) autumnPlantsField.get(null), 4);
+				initCropsMethod.invoke(null, ssWinter, (Set<String>) winterPlantsField.get(null), 8);
+				
+				System.out.println("[Seasonality-compat] The configuration files for mods that depend on Serene Seasons have been updated");
+			}
+		} catch (Exception e) {
+			System.err.println("[Seasonality-compat] Error merging agricultural compatibility: " + e.getMessage());
+			e.printStackTrace();
+		}
+	}
+
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new SeasonalityCommand());

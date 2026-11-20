@@ -18,6 +18,7 @@
     }
   },
   "requirements": [
-    [ "has_quartz", "has_the_recipe" ]
+    ["has_quartz"],
+    ["has_the_recipe"]
   ]
 }

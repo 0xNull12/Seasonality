@@ -27,7 +27,7 @@ import net.minecraftforge.fml.common.Mod;
     modid = "sereneseasons",
     name = "Serene Seasons (Seasonality Compatibility)",
     version = "1.12.2-4.3.0.1",
-    dependencies = "required-after:seasonality",
+    dependencies = "after:seasonality;incompatible:sereneseasons",
     acceptedMinecraftVersions = "[1.12.2]"
 )
 public class SereneSeasonsAliasMod {
