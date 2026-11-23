@@ -8,7 +8,7 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the+
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
@@ -18,6 +18,7 @@ package com.oxnull.seasonality.core;
 
 import com.oxnull.seasonality.assets.RuntimeAssets;
 import com.oxnull.seasonality.command.SeasonalityCommand;
+import com.oxnull.seasonality.compat.SereneSeasonsAliasInstaller;
 import com.oxnull.seasonality.handler.client.SeasonColorRefreshHandler;
 import com.oxnull.seasonality.init.ConfigLoader;
 import com.oxnull.seasonality.init.BlockRegistry;
@@ -52,7 +53,7 @@ public class Seasonality {
 
     public static final String MOD_ID = "seasonality";
     public static final String MOD_NAME = "Seasonality";
-    public static final String VERSION = "0.1.1-beta";
+    public static final String VERSION = "0.1.3-beta";
     
     public static final Logger LOGGER = LogManager.getLogger(MOD_NAME);
 
@@ -76,6 +77,7 @@ public class Seasonality {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+		SereneSeasonsAliasInstaller.install();
         configDirectory = new File(event.getModConfigurationDirectory(), MOD_ID);
         if (!configDirectory.exists()) configDirectory.mkdirs();
 
@@ -162,5 +164,6 @@ public class Seasonality {
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new SeasonalityCommand());
+        event.registerServerCommand(new com.oxnull.seasonality.command.CommandSeasonDuration());
     }
 }
