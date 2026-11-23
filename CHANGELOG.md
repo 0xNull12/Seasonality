@@ -3,6 +3,24 @@ I'll use this to keep a brief record of my updates these aren't final changes.
 
 My list of goals is located in todo.md
 
+### [0.1.4-beta] - In development
+
+#### What's New
+I'm implementing an idea from Serene Seasons [SereneSeasons/#545](https://github.com/Glitchfiend/SereneSeasons/issues/545) that I think is a great idea, even though it hasn't been implemented yet
+
+### [0.1.3-beta] - 11/22/226
+
+### What's New
+- The greenhouse glass texture is now transparent (so it no longer looks like a blue concrete block)
+
+### Fixes
+- Fixed a bug that caused the program to crash unexpectedly due to outdated dependencies (FutureMC, Farmer's Delight Legacy, and others)
+
+### [0.1.2-beta] - 11/20/2026
+
+### Fixed
+- Fixed a crash caused by `incompatible:sereneseasons` when loading Serene Seasons compatibility
+
 ### [0.1.1-beta] - 11/19/2026
 
 #### What's New
