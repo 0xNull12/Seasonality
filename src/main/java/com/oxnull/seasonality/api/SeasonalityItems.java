@@ -22,6 +22,8 @@ import net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder;
 
 @ObjectHolder(Seasonality.MOD_ID)
 public class SeasonalityItems {
+    @ObjectHolder("calendar")
+    public static final Item CALENDAR = null;
 
     @ObjectHolder("season_clock")
     public static final Item SEASON_CLOCK = null;
