@@ -20,7 +20,6 @@ import com.oxnull.seasonality.api.season.AnnualSeason;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.config.ClimateConfig;
-import com.oxnull.seasonality.config.TemporalConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.data.ChunkTimestampTracker;
 import com.oxnull.seasonality.init.ConfigLoader;
