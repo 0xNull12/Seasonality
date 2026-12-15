@@ -34,13 +34,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Reloj antiguo adaptado: Muestra la progresión absoluta del ciclo de forma fluida y continua
+ * The Serene Seasons clock is disabled by default for obvious reasons
+ * @see <a href="https://github.com/Glitchfiend/SereneSeasons/blob/master/LICENSE.txt">Serene Seasons License</a>
  */
 public class ItemSeasonalClock extends Item {
     private final Map<Integer, ClockAnimationState> animationStates = new HashMap<>();
 
     public ItemSeasonalClock() {
-        // Registra la propiedad clásica "time" para su giro continuo
         this.addPropertyOverride(new ResourceLocation("time"), new IItemPropertyGetter() {
             @Override
             @SideOnly(Side.CLIENT)
@@ -56,14 +56,11 @@ public class ItemSeasonalClock extends Item {
                 int dimension = world.provider.getDimension();
 
                 if (TemporalConfig.isDimensionWhitelisted(dimension)) {
-                    // Extrae los datos usando la API moderna
                     ITemporalState state = SeasonalityAPI.getTemporalState(world);
                     if (state == null) return 0.0F;
 
                     int cycleDuration = state.getCycleDuration();
                     if (cycleDuration <= 0) return 0.0F;
-
-                    // Lógica original: cálculo continuo (porcentaje directo entre 0.0 y 1.0)
                     frame = (double) state.getCycleTicks() / (double) cycleDuration;
                 } else {
                     frame = Math.random();
