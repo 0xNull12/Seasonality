@@ -25,20 +25,11 @@ import net.minecraftforge.common.MinecraftForge;
  * Server-side proxy
  */
 public class CommonProxy {
-
     public void registerRenderers() {}
-    
     public void registerItemVariantModel(Item item, String name, int metadata) {}
-    
     public void registerBlockSided(Block block) {}
-    
     public void registerItemSided(Item item) {}
-
-    public void registerEventListeners() {
-        MinecraftForge.EVENT_BUS.register(new ClimateRecalculationHandler());
-    }
-
+    public void registerEventListeners() { MinecraftForge.EVENT_BUS.register(new ClimateRecalculationHandler()); }
     public void registerPostEventListeners() {}
-
     public void registerRuntimeAssets() {}
 }
