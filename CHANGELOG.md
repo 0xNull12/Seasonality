@@ -3,10 +3,26 @@ I'll use this to keep a brief record of my updates these aren't final changes.
 
 My list of goals is located in todo.md
 
-### [0.1.4-beta] - 14/12/2026
+## [0.1.4-beta] - 14/12/2026
+> Due to issues with the project, I wasn't able to document all the changes sorry :(
+
+>
 
 ### Added
+- 2 settings have been added: `disablesSeasonalSnow` (by biome) and `disableSeasonalSnow` (global) to disable snow <br>
+ `disablesSeasonalSnow`: can only be edited in `biome_profiles.json` and applies per biome <br>
+ `disableSeasonalSnow`: completely disables snow globally, regardless of whether you have configured `disablesSeasonalSnow`
+- An option has been added to the `sereneseasonsclock` configuration. This is in case you want to revert to the Serene Seasons seasonal clock by default, but it requires restarting the game
 
+### Fixed
+- Fixed a bug where `timeToRecalculateSnow` didn’t actually do anything; it now functions as intended
+- Fixed a [server-side crash](https://github.com/0xNull12/Seasonality/issues/1)
+
+### Removed
+- The Serene Seasons Seasonal Clock has been removed by default, though it can be re-enabled using the `sereneseasonsclock` setting mentioned above
+- By default, you are no longer prompted to download the asset files unless you enable `sereneseasonsclock` to download its corresponding textures
+
+---
 
 ### [0.1.3-beta] - November 22, 2026
 
