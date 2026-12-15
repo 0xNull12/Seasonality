@@ -17,14 +17,20 @@
 package com.oxnull.seasonality.config.json;
 
 public class BiomeProfile {
-    
     public final boolean affectedBySeasons;
     public final boolean usesTropicalCycle;
     public final boolean disablesCropGrowth;
+    public final boolean disablesSeasonalSnow;
 
-    public BiomeProfile(boolean affectedBySeasons, boolean usesTropicalCycle, boolean disablesCropGrowth) {
+    public BiomeProfile(boolean affectedBySeasons, boolean usesTropicalCycle, boolean disablesCropGrowth, boolean disablesSeasonalSnow) {
         this.affectedBySeasons = affectedBySeasons;
         this.usesTropicalCycle = usesTropicalCycle;
         this.disablesCropGrowth = disablesCropGrowth;
+        this.disablesSeasonalSnow = disablesSeasonalSnow;
+    }
+
+    // Legacy constructor to maintain compatibility with the current default lists
+    public BiomeProfile(boolean affectedBySeasons, boolean usesTropicalCycle, boolean disablesCropGrowth) {
+        this(affectedBySeasons, usesTropicalCycle, disablesCropGrowth, false);
     }
 }
