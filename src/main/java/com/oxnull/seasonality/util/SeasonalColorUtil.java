@@ -20,7 +20,6 @@ import com.oxnull.seasonality.api.season.AnnualSeason;
 import com.oxnull.seasonality.api.season.ISeasonalPalette;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.config.TemporalConfig;
-import com.oxnull.seasonality.init.ConfigLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.biome.Biome;
 
@@ -79,7 +78,7 @@ public final class SeasonalColorUtil {
         int overlay = colorProvider.getGrassOverlay();
         float saturationMultiplier = colorProvider.getGrassSaturationMultiplier();
         
-        if (!ConfigLoader.temporalConfig.changeGrassColour) {
+        if (!TemporalConfig.aesthetics.changeGrassColour) {
             overlay = AnnualSeason.SubPhase.MID_SUMMER.getGrassOverlay();
             saturationMultiplier = AnnualSeason.SubPhase.MID_SUMMER.getGrassSaturationMultiplier();
         }
@@ -96,7 +95,7 @@ public final class SeasonalColorUtil {
         int overlay = colorProvider.getFoliageOverlay();
         float saturationMultiplier = colorProvider.getFoliageSaturationMultiplier();
         
-        if (!ConfigLoader.temporalConfig.changeFoliageColour) {
+        if (!TemporalConfig.aesthetics.changeFoliageColour) {
             overlay = AnnualSeason.SubPhase.MID_SUMMER.getFoliageOverlay();
             saturationMultiplier = AnnualSeason.SubPhase.MID_SUMMER.getFoliageSaturationMultiplier();
         }

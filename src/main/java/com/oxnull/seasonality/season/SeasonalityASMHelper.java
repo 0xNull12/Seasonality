@@ -21,7 +21,6 @@ import com.oxnull.seasonality.api.season.ITemporalState;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.config.TemporalConfig;
-import com.oxnull.seasonality.init.ConfigLoader;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
@@ -48,7 +47,7 @@ public class SeasonalityASMHelper {
             return canSnowAtVanilla(world, pos, checkLight, biome);
         }
 
-        if(ConfigLoader.temporalConfig.disableSeasonalSnow) {
+        if(TemporalConfig.weather.disableSeasonalSnow) {
             return canSnowAtVanilla(world, pos, checkLight, biome);
         }
 
@@ -67,7 +66,7 @@ public class SeasonalityASMHelper {
 
         if(temperature >= 0.15F) {
             return false;
-        } else if(biome.getDefaultTemperature() >= 0.15F && !ConfigLoader.temporalConfig.generateSnow) {
+        } else if(biome.getDefaultTemperature() >= 0.15F && !TemporalConfig.weather.generateSnow) {
             return false;
         } else if(checkLight) {
             if(pos.getY() >= 0 && pos.getY() < 256 && world.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
@@ -102,7 +101,7 @@ public class SeasonalityASMHelper {
 
         if(temperature >= 0.15F) {
             return false;
-        } else if(biome.getDefaultTemperature() >= 0.15F && !ConfigLoader.temporalConfig.generateIce) {
+        } else if(biome.getDefaultTemperature() >= 0.15F && !TemporalConfig.weather.generateIce) {
             return false;
         } else {
             if(pos.getY() >= 0 && pos.getY() < 256 && world.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
