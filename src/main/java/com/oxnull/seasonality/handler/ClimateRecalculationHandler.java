@@ -18,10 +18,12 @@ package com.oxnull.seasonality.handler;
 
 import com.oxnull.seasonality.api.season.AnnualSeason;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
+import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.config.ClimateConfig;
 import com.oxnull.seasonality.config.TemporalConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.data.ChunkTimestampTracker;
+import com.oxnull.seasonality.init.ConfigLoader;
 import com.oxnull.seasonality.season.SeasonalityASMHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -45,15 +47,18 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ClimateRecalculationHandler {
     private static final Queue<Chunk> recalculationQueue = new ArrayDeque<>();
-    private static final ConcurrentHashMap<String, Long> trackedPlayerChunks = new ConcurrentHashMap<>();
-    
+    private static final ConcurrentHashMap<String, Long> trackedPlayerChunks = new ConcurrentHashMap<>();    
     private int recalculationCooldown = 0;
-    private static final int RECALCULATION_INTERVAL = ClimateConfig.general.timeToRecalculateSnow; // 10 seconds // El valor original es 200, solo es probando
-
     private boolean isRecalculationEnabled(World world) {
-        return !world.isRemote
-                && world.provider.getDimension() == 0
-                && ClimateConfig.general.shouldRecalculateSnow;
+        return !world.isRemote && world.provider.getDimension() == 0 && ClimateConfig.general.shouldRecalculateSnow;
+    }
+
+    private int getRecalculationIntervalTicks() {
+        int delayMinutes = ClimateConfig.general.timeToRecalculateSnow;
+        if(delayMinutes <= 0) {
+            return 200;
+        }
+        return Math.max(200, delayMinutes * 60 * 20); 
     }
 
     private int getDelayMinutes() {
@@ -68,7 +73,7 @@ public class ClimateRecalculationHandler {
 		if (!isRecalculationEnabled(world)) return;
 
 		if (--recalculationCooldown <= 0) {
-			recalculationCooldown = RECALCULATION_INTERVAL;
+			recalculationCooldown = getRecalculationIntervalTicks();
 			checkPlayerMovement(world);
 		}
 		if (recalculationQueue.isEmpty()) return;
@@ -112,6 +117,9 @@ public class ClimateRecalculationHandler {
     }
 
     private boolean needsRecalculation(Chunk chunk, int currentTime, int delayMinutes) {
+        if(delayMinutes <= 0) {
+            return true;
+        }
         int lastRecalc = ChunkTimestampTracker.getChunkTimeStamp(chunk);
         if (lastRecalc == 0) return true;
         return (currentTime - lastRecalc) >= delayMinutes;
@@ -159,6 +167,19 @@ public class ClimateRecalculationHandler {
 				mutablePos.setPos(baseX + x, 0, baseZ + z);
 				BlockPos precipPos = chunk.getPrecipitationHeight(mutablePos);
 				BlockPos downPos = precipPos.down();
+                if(world.canBlockFreezeWater(downPos)) {
+                    if(!ConfigLoader.temporalConfig.generateIce) { 
+                        // It does nothing if it is turned off by default in winter
+                    } else {
+                        changed |= world.setBlockState(downPos, Blocks.ICE.getDefaultState(), 2);
+                    }
+                }
+
+                if(world.canSnowAt(precipPos, true)) {
+                    if(!ConfigLoader.temporalConfig.disableSeasonalSnow && !BiomeClimateRegistry.isSeasonalSnowDisabled(biome)) {
+                        changed |= world.setBlockState(precipPos, Blocks.SNOW_LAYER.getDefaultState(), 2);
+                    }
+                }
 
 				if (world.canBlockFreezeWater(downPos)) {
 					changed |= world.setBlockState(downPos, Blocks.ICE.getDefaultState(), 2);
