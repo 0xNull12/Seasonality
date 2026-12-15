@@ -17,6 +17,9 @@
 package com.oxnull.seasonality.init;
 
 import com.oxnull.seasonality.api.season.ISeasonalPalette;
+import com.oxnull.seasonality.api.season.SeasonalityAPI;
+import com.oxnull.seasonality.compat.weather2.Weather2Compat;
+import com.oxnull.seasonality.compat.weather2.Weather2SeasonalBridge;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.handler.NetworkDispatcher;
 import com.oxnull.seasonality.handler.season.*;
@@ -32,24 +35,19 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class EventBusRegistrar {
     private static final TemporalManager TEMPORAL_MANAGER = new TemporalManager();
-
     public static void registerPreInitHandlers() {
         NetworkDispatcher.init();
-
         MinecraftForge.EVENT_BUS.register(TEMPORAL_MANAGER);
         MinecraftForge.TERRAIN_GEN_BUS.register(TEMPORAL_MANAGER);
-
-        com.oxnull.seasonality.api.season.SeasonalityAPI.registerDataProvider(TEMPORAL_MANAGER);
-
+        SeasonalityAPI.registerDataProvider(TEMPORAL_MANAGER);
         MinecraftForge.EVENT_BUS.register(new StochasticClimateHandler());
         MinecraftForge.EVENT_BUS.register(new SleepCycleInterceptor());
         MinecraftForge.EVENT_BUS.register(new CropGrowthInterceptor());
-
         if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT) {
             registerSeasonColourHandlers();
         }
-        if(com.oxnull.seasonality.compat.weather2.Weather2Compat.isLoaded()) {
-            MinecraftForge.EVENT_BUS.register(new com.oxnull.seasonality.compat.weather2.Weather2SeasonalBridge());
+        if(Weather2Compat.isLoaded()) {
+            MinecraftForge.EVENT_BUS.register(new Weather2SeasonalBridge());
             Seasonality.LOGGER.info("[Seasonality] The seasonal compatibility bridge with Weather2 Remastered has been enabled");
         }
     }
@@ -66,14 +64,12 @@ public class EventBusRegistrar {
     private static BiomeColorHelper.ColorResolver originalGrassResolver;
     @SideOnly(Side.CLIENT)
     private static BiomeColorHelper.ColorResolver originalFoliageResolver;
-
     @SideOnly(Side.CLIENT)
     private static int cachedTick;
     @SideOnly(Side.CLIENT)
     private static int cachedDim;
     @SideOnly(Side.CLIENT)
     private static ISeasonalPalette cachedPalette;
-
     @SideOnly(Side.CLIENT)
     private static ISeasonalPalette getOptimizedPalette(int dimension) {
         int currentTick = TemporalManager.clientCycleTicks.getOrDefault(dimension, 0);
