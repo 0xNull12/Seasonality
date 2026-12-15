@@ -39,9 +39,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * Intercept crop growth and bone meal events for seasonal fertility rules
  */
 public class CropGrowthInterceptor {
-    private static final ResourceLocation GREENHOUSE_GLASS_ID =
-            new ResourceLocation(Seasonality.MOD_ID, "greenhouse_glass");
-
+    private static final ResourceLocation GREENHOUSE_GLASS_ID = new ResourceLocation(Seasonality.MOD_ID, "greenhouse_glass");
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
     public void onItemTooltipAdded(ItemTooltipEvent event) {
