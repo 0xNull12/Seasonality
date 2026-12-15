@@ -18,10 +18,8 @@ package com.oxnull.seasonality.handler.season;
 
 import com.oxnull.seasonality.api.season.AnnualSeason;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
-import com.oxnull.seasonality.config.AgriculturalConfig;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.config.TemporalConfig;
-import com.oxnull.seasonality.init.ConfigLoader;
 import com.oxnull.seasonality.season.SeasonalityASMHelper;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockIce;
@@ -47,27 +45,38 @@ public class StochasticClimateHandler {
         AnnualSeason.SubPhase subPhase = SeasonalityAPI.getTemporalState(world).getSubPhase();
         AnnualSeason season = subPhase.getParentSeason();
 
-        if (ConfigLoader.temporalConfig.changeWeatherFrequency) {
+        if(TemporalConfig.weather.changeWeatherFrequency) {
             handleWeatherChanges(world, season);
         }
 
-        if (season == AnnualSeason.WINTER) return;
+        if(season == AnnualSeason.WINTER) return;
 
         int randChance;
         switch (subPhase) {
-            case EARLY_SPRING: randChance = 16; break;
-            case MID_SPRING:   randChance = 12; break;
-            case LATE_SPRING:  randChance = 8;  break;
-            default:           randChance = 4;  break;
+            case EARLY_SPRING:
+                randChance = 16;
+                break;
+            case MID_SPRING:
+                randChance = 12;
+                break;
+            case LATE_SPRING:
+                randChance = 8;
+                break;
+            default:
+                randChance = 4;
+                break;
         }
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         Iterator<Chunk> iterator = world.getPersistentChunkIterable(world.getPlayerChunkMap().getChunkIterator());
-
-        while (iterator.hasNext()) {
+        while(iterator.hasNext()) {
             Chunk chunk = iterator.next();
-            if(chunk == null || !chunk.isLoaded() || chunk.unloadQueued) continue;
-            if(world.rand.nextInt(randChance) != 0) continue;
+            if(chunk == null || !chunk.isLoaded() || chunk.unloadQueued) {
+                continue;
+            }
+            if(world.rand.nextInt(randChance) != 0) {
+                continue;
+            }
             int baseX = chunk.x << 4;
             int baseZ = chunk.z << 4;
             int off = world.rand.nextInt(256);
@@ -75,16 +84,22 @@ public class StochasticClimateHandler {
             int pz = baseZ + ((off >> 4) & 15);
             pos.setPos(px, 0, pz);
             Biome biome = chunk.getBiome(pos, world.getBiomeProvider());
-            if(!BiomeClimateRegistry.isAffectedBySeasons(biome)) continue;
+            if (!BiomeClimateRegistry.isAffectedBySeasons(biome)) {
+                continue;
+            }
 
             int topY = chunk.getPrecipitationHeight(pos).getY();
-            if(topY <= 0) continue;
+            if (topY <= 0) {
+                continue;
+            }
 
             pos.setPos(px, topY, pz);
-            if(SeasonalityASMHelper.getFloatTemperature(world, biome, pos) < 0.15F) continue;
+            if(SeasonalityASMHelper.getFloatTemperature(world, biome, pos) < 0.15F) {
+                continue;
+            }
+
             IBlockState topState = chunk.getBlockState(pos);
             Block topBlock = topState.getBlock();
-
             if(topBlock == Blocks.SNOW_LAYER) {
                 world.setBlockToAir(pos);
                 continue;
@@ -93,7 +108,6 @@ public class StochasticClimateHandler {
                 ((BlockIce) Blocks.ICE).turnIntoWater(world, pos);
                 continue;
             }
-
             if(!topState.isOpaqueCube() && topY - 1 >= 0) {
                 pos.setPos(px, topY - 1, pz);
                 if(chunk.getBlockState(pos).getBlock() == Blocks.ICE) {
