@@ -18,7 +18,7 @@ package com.oxnull.seasonality.init;
 
 import com.oxnull.seasonality.config.ClimateConfig;
 import com.oxnull.seasonality.core.Seasonality;
-import com.oxnull.seasonality.item.ItemTemporalChronometer;
+import com.oxnull.seasonality.item.ItemCalendar;
 import com.oxnull.seasonality.item.ItemSeasonalClock;
 import com.oxnull.seasonality.util.inventory.SeasonalityCreativeTab;
 import net.minecraft.item.Item;
@@ -26,7 +26,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public class ItemRegistry {
     public static void registerItems() {
-        registerItem(new ItemTemporalChronometer(), "calendar", true);
+        registerItem(new ItemCalendar(), "calendar", true);
         if(ClimateConfig.general.sereneseasonsclock) {
             registerItem(new ItemSeasonalClock(), "season_clock", true);
         }    
