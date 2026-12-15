@@ -50,8 +50,7 @@ import java.util.Set;
     name = Tags.MOD_NAME,
     version = Tags.VERSION,
     acceptedMinecraftVersions = "[1.12.2]",
-    dependencies = "required-after:mixinbooter@[10.13,);",
-    guiFactory = "com.oxnull.seasonality.client.SeasonalityGuiFactory"
+    dependencies = "required-after:mixinbooter@[10.13,);"
 )
 public class Seasonality {
 	public static final String MOD_ID = "seasonality";
