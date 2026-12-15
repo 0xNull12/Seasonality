@@ -76,7 +76,7 @@ dependencies {
     //     transitive = false
     // }
     compileOnly ('curse.maven:weather-2-remastered-695602:7670711')
-    compileOnly files('libs/coroutil-1.12.1-1.2.37.jar')
+    compileOnly ('curse.maven:coroutil-237749:2490812')
 }
 
 // Need reobfJar to use uber jars, so dependencies that are shaded in are present
