@@ -7,7 +7,7 @@ import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-@Config(modid = Seasonality.MOD_ID, name = "seasonality_weather2", category = "")
+@Config(modid = Seasonality.MOD_ID, name = "Weather2RemasteredCompat", category = "")
 @Mod.EventBusSubscriber(modid = Seasonality.MOD_ID)
 public class Weather2Config {
     public static Wind wind = new Wind();
