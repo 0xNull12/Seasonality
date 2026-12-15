@@ -16,20 +16,38 @@
  */
 package com.oxnull.seasonality.init;
 
+import com.oxnull.seasonality.Tags;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
+import com.oxnull.seasonality.config.ClimateConfig;
 import com.oxnull.seasonality.config.TemporalConfig;
+import com.oxnull.seasonality.core.Seasonality;
+
+import net.minecraftforge.common.config.Config;
+import net.minecraftforge.common.config.ConfigManager;
+import net.minecraftforge.fml.client.event.ConfigChangedEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import java.io.File;
 
+@Mod.EventBusSubscriber(modid = Tags.MOD_ID)
 public class ConfigLoader {
-    public static TemporalConfig temporalConfig;
-
     public static void preInit(File configDir) {
-        temporalConfig = new TemporalConfig(new File(configDir, "temporal.cfg"));
+        ConfigManager.sync(Tags.MOD_ID, Config.Type.INSTANCE);
     }
 
     public static void init(File configDir) {
         // Load JSON biome profiles
         BiomeClimateRegistry.init(configDir);
+    }
+
+    @SubscribeEvent
+    public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
+        if(event.getModID().equals(Tags.MOD_ID)) {
+            ConfigManager.sync(Tags.MOD_ID, Config.Type.INSTANCE);
+            TemporalConfig.bake();
+            Seasonality.LOGGER.info("Configs reloaded: shouldRecalculateSnow={}, delay={}min", ClimateConfig.general.shouldRecalculateSnow, 
+                ClimateConfig.general.timeToRecalculateSnow);
+        }
     }
 }

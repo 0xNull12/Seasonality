@@ -16,148 +16,174 @@
  */
 package com.oxnull.seasonality.config;
 
+import com.oxnull.seasonality.Tags;
 import com.oxnull.seasonality.api.config.SeasonalityOption;
+import com.oxnull.seasonality.api.config.SyncedConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.season.duration.DurationMode;
 import com.oxnull.seasonality.season.duration.DurationSettings;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.client.event.ConfigChangedEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.common.config.Configuration;
-import net.minecraftforge.common.config.ConfigCategory;
-
-import java.io.File;
+import net.minecraftforge.common.config.Config;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-public class TemporalConfig extends SyncedConfigHandler {
-    public static final String CAT_TIME = "Time Settings";
-    public static final String CAT_WEATHER = "Weather Settings";
-    public static final String CAT_AESTHETICS = "Aesthetic Settings";
-    public static final String CAT_DIMENSIONS = "Dimension Settings";
-    public static final String CAT_DURATIONS = "Season Duration Settings";
+@Config(
+    modid = Tags.MOD_ID,
+    name = "seasonality/temporal",
+    category = ""
+)
+public class TemporalConfig {
+    @Config.Name("Time Settings")
+    public static TimeSettings time = new TimeSettings();
+
+    @Config.Name("Weather Settings")
+    public static WeatherSettings weather = new WeatherSettings();
+
+    @Config.Name("Aesthetic Settings")
+    public static AestheticSettings aesthetics = new AestheticSettings();
+
+    @Config.Name("Dimension Settings")
+    public static DimensionSettings dimensions = new DimensionSettings();
+
+    @Config.Name("Season Duration Settings")
+    public static DurationCategory durations = new DurationCategory();
+
+    public static volatile Set<Integer> whitelistedDimensionsCache = Collections.singleton(0);
     private static volatile DurationSettings defaultDuration = new DurationSettings();
-    public static DurationSettings getDefaultDurationSettings() {
-        DurationSettings copy = new DurationSettings();
-        copy.copyFrom(defaultDuration);
-        return copy;
+
+    public static class TimeSettings {
+        @Config.Name("Day Duration")
+        @Config.Comment("The duration of a Minecraft day in ticks")
+        @Config.RangeInt(min = 20, max = Integer.MAX_VALUE)
+        @Config.RequiresWorldRestart
+        public int dayDuration = 24000;
+
+        @Config.Name("Sub Season Duration")
+        @Config.Comment("The duration of a sub-phase in days")
+        @Config.RangeInt(min = 1, max = Integer.MAX_VALUE)
+        @Config.RequiresWorldRestart
+        public int subSeasonDuration = 7;
+
+        @Config.Name("Starting Sub Season")
+        @Config.Comment("Starting sub-phase (0=Random, 1-3=Spring, 4-6=Summer, 7-9=Autumn, 10-12=Winter)")
+        @Config.RangeInt(min = 0, max = 12)
+        @Config.RequiresWorldRestart
+        public int startingSubSeason = 5;
+
+        @Config.Name("Progress Season While Offline")
+        @Config.Comment("Progress seasons while server is empty")
+        public boolean progressSeasonWhileOffline = true;
+
+        @Config.Name("Skip time with Sleeping")
+        @Config.Comment("Advance seasons when all players sleep")
+        public boolean advanceSeasonWhileSleeping = true;
+
+        @Config.Name("Change Daylight with Seasons")
+        @Config.Comment("Modify sunrise/sunset times based on season")
+        public boolean changeDaylightWithSeasons = true;
     }
 
-    public static TemporalConfig instance;
+    public static class WeatherSettings {
+        @Config.Name("Generate Snow")
+        @Config.Comment("Enable snow generation in winter")
+        public boolean generateSnow = true;
 
-    public boolean generateSnow;
-    public boolean generateIce;
-    public boolean changeWeatherFrequency;
-    public boolean disableSeasonalSnow;
+        @Config.Name("Generate Ice")
+        @Config.Comment("Enable water freezing in winter")
+        public boolean generateIce = true;
 
-    public boolean changeGrassColour;
-    public boolean changeFoliageColour;
-    public boolean changeBirchColour;
+        @Config.Name("Change Weather Frequency")
+        @Config.Comment("Modify rain/snow frequency per season")
+        public boolean changeWeatherFrequency = true;
 
-    private static volatile Set<Integer> whitelistedDimensionsCache = Collections.emptySet();
-
-    public TemporalConfig(File configFile) {
-        super(configFile, "TemporalClimatics Settings");
-        instance = this;
-        MinecraftForge.EVENT_BUS.register(this);
+        @Config.Name("Disable Seasonal Snow")
+        @Config.Comment("Set to true to completely disable seasonal snow generation in all biomes while retaining weather and celestial changes.")
+        public boolean disableSeasonalSnow = false;
     }
 
-    public Configuration getConfiguration() {
-        return config;
+    public static class AestheticSettings {
+        @Config.Name("Change Grass Colour")
+        @Config.Comment("Tint grass based on season")
+        public boolean changeGrassColour = true;
+
+        @Config.Name("Change Foliage Colour")
+        @Config.Comment("Tint leaves based on season")
+        public boolean changeFoliageColour = true;
+
+        @Config.Name("Change Birch Colour")
+        @Config.Comment("Tint birch leaves based on season")
+        public boolean changeBirchColour = true;
     }
 
-    @Override
-    protected void loadConfiguration() {
-        try {
-            // Time Settings
-            addSyncedInteger(SeasonalityOption.DAY_DURATION, 24000, CAT_TIME,
-                    "The duration of a Minecraft day in ticks", 20, Integer.MAX_VALUE);
-            addSyncedInteger(SeasonalityOption.SUB_SEASON_DURATION, 7, CAT_TIME, "The duration of a sub-phase in days",
-                    1, Integer.MAX_VALUE);
-            addSyncedInteger(SeasonalityOption.STARTING_SUB_SEASON, 5, CAT_TIME,
-                    "Starting sub-phase (0=Random, 1-3=Spring, 4-6=Summer, 7-9=Autumn, 10-12=Winter)", 0, 12);
-            addSyncedBoolean(SeasonalityOption.PROGRESS_SEASON_WHILE_OFFLINE, true, CAT_TIME,
-                    "Progress seasons while server is empty");
-            addSyncedBoolean(SeasonalityOption.ADVANCE_SEASON_WHILE_SLEEPING, true, CAT_TIME,
-                    "Advance seasons when all players sleep");
-            addSyncedBoolean(SeasonalityOption.CHANGE_DAYLIGHT_WITH_SEASONS, true, CAT_TIME,
-                    "Modify sunrise/sunset times based on season");
+    public static class DimensionSettings {
+        @Config.Name("Whitelisted Dimensions")
+        @Config.Comment("Dimensions where seasons apply")
+        public String[] whitelistedDimensions = new String[] {"0"};
+    }
 
-            // Weather Settings
-            generateSnow = config.getBoolean("Generate Snow", CAT_WEATHER, true, "Enable snow generation in winter");
-            generateIce = config.getBoolean("Generate Ice", CAT_WEATHER, true, "Enable water freezing in winter");
-            changeWeatherFrequency = config.getBoolean("Change Weather Frequency", CAT_WEATHER, true,
-                    "Modify rain/snow frequency per season");
-            disableSeasonalSnow = config.getBoolean("Disable Seasonal Snow", CAT_WEATHER, false,
-                    "Set to true to completely disable seasonal snow generation in all biomes while retaining weather and celestial changes.");
+    public static class DurationCategory {
+        @Config.Name("Duration Mode")
+        @Config.Comment("DEFAULT (legacy uniform) | YEAR_LENGTH | PER_SEASON | PER_SUBPHASE | RANDOM_RANGE")
+        public String durationMode = "DEFAULT";
 
-            // Aesthetic Settings
-            changeGrassColour = config.getBoolean("Change Grass Colour", CAT_AESTHETICS, true,
-                    "Tint grass based on season");
-            changeFoliageColour = config.getBoolean("Change Foliage Colour", CAT_AESTHETICS, true,
-                    "Tint leaves based on season");
-            changeBirchColour = config.getBoolean("Change Birch Colour", CAT_AESTHETICS, true,
-                    "Tint birch leaves based on season");
+        @Config.Name("Year Length Days")
+        @Config.Comment("YEAR_LENGTH: total number of days in a full year (all 4 seasons).")
+        @Config.RangeInt(min = 1, max = DurationSettings.MAX_DAYS)
+        public int yearLengthDays = 96;
 
-            // Dimension Settings
-            String[] dims = config.getStringList("Whitelisted Dimensions", CAT_DIMENSIONS, new String[] { "0" },
-                    "Dimensions where seasons apply");
+        @Config.Name("Use Season Weights")
+        @Config.Comment("YEAR_LENGTH: Distribute the year using Season Days as relative weights, rather than distributing it evenly.")
+        public boolean useSeasonWeights = false;
 
-            Set<Integer> newCache = new HashSet<>();
-            for (String dimStr : dims) {
-                try {
-                    newCache.add(Integer.parseInt(dimStr.trim()));
-                } catch (NumberFormatException e) {
-                    Seasonality.LOGGER.warn("Invalid dimension ID in the configuration: '{}'", dimStr);
-                }
+        @Config.Name("Season Days")
+        @Config.Comment("PER_SEASON: days per season (spring, summer, autumn, winter).")
+        public int[] seasonDays = new int[] { 24, 24, 24, 24 };
+
+        @Config.Name("Sub Phase Days")
+        @Config.Comment("PER_SUBPHASE: days for each of the 12 sub-phases, in order.")
+        public int[] subPhaseDays = new int[] { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 };
+
+        @Config.Name("Random Min Days")
+        @Config.Comment("RANDOM_RANGE: minimum days per season, re-rolled every year.")
+        public int[] randomMin = new int[] { 6, 10, 6, 6 };
+
+        @Config.Name("Random Max Days")
+        @Config.Comment("RANDOM_RANGE: maximum days per season, re-rolled every year.")
+        public int[] randomMax = new int[] { 14, 26, 14, 30 };
+    }
+
+    public static void bake() {
+        SyncedConfig.addOption(SeasonalityOption.DAY_DURATION, String.valueOf(time.dayDuration));
+        SyncedConfig.addOption(SeasonalityOption.SUB_SEASON_DURATION, String.valueOf(time.subSeasonDuration));
+        SyncedConfig.addOption(SeasonalityOption.STARTING_SUB_SEASON, String.valueOf(time.startingSubSeason));
+        SyncedConfig.addOption(SeasonalityOption.PROGRESS_SEASON_WHILE_OFFLINE, String.valueOf(time.progressSeasonWhileOffline));
+        SyncedConfig.addOption(SeasonalityOption.ADVANCE_SEASON_WHILE_SLEEPING, String.valueOf(time.advanceSeasonWhileSleeping));
+        SyncedConfig.addOption(SeasonalityOption.CHANGE_DAYLIGHT_WITH_SEASONS, String.valueOf(time.changeDaylightWithSeasons));
+        Set<Integer> newCache = new HashSet<>();
+        for(String dimStr : dimensions.whitelistedDimensions) {
+            try {
+                newCache.add(Integer.parseInt(dimStr.trim()));
+            } catch (NumberFormatException e) {
+                Seasonality.LOGGER.warn("Invalid dimension ID in the configuration: '{}'", dimStr);
             }
-            whitelistedDimensionsCache = Collections.unmodifiableSet(newCache);
-            // Setting the Season Duration (default values for new worlds world-specific
-            // values are saved in the save file)
-            DurationSettings d = new DurationSettings();
-            d.mode = DurationMode.parse(config.getString("Duration Mode", CAT_DURATIONS, "DEFAULT",
-                    "DEFAULT (legacy uniform) | YEAR_LENGTH | PER_SEASON | PER_SUBPHASE | RANDOM_RANGE"));
-            d.yearLengthDays = config.getInt("Year Length Days", CAT_DURATIONS, 96, 1, DurationSettings.MAX_DAYS,
-                    "YEAR_LENGTH: total number of days in a full year (all 4 seasons).");
-            d.useSeasonWeights = config.getBoolean("Use Season Weights", CAT_DURATIONS, false,
-                    "YEAR_LENGTH: Distribute the year using Season Days as relative weights, rather than distributing it evenly.");
-
-            readIntArray("Season Days", d.seasonDays, new int[] { 24, 24, 24, 24 },
-                    "PER_SEASON: days per season (spring, summer, autumn, winter).");
-            readIntArray("Sub Phase Days", d.subPhaseDays, new int[] { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 },
-                    "PER_SUBPHASE: days for each of the 12 sub-phases, in order.");
-            readIntArray("Random Min Days", d.randomMin, new int[] { 6, 10, 6, 6 },
-                    "RANDOM_RANGE: minimum days per season, re-rolled every year.");
-            readIntArray("Random Max Days", d.randomMax, new int[] { 14, 26, 14, 30 },
-                    "RANDOM_RANGE: maximum days per season, re-rolled every year.");
-
-            d.sanitize();
-            defaultDuration = d;
-            markRequiresWorldRestart(CAT_TIME,
-                    SeasonalityOption.DAY_DURATION.getOptionName(),
-                    SeasonalityOption.SUB_SEASON_DURATION.getOptionName(),
-                    SeasonalityOption.STARTING_SUB_SEASON.getOptionName());
-        } catch (Exception e) {
-            Seasonality.LOGGER.error("Failed to load the configuration", e);
-        } finally {
-            if (config.hasChanged())
-                config.save();
         }
+        
+        whitelistedDimensionsCache = Collections.unmodifiableSet(newCache);
+        DurationSettings d = new DurationSettings();
+        d.mode = DurationMode.parse(durations.durationMode);
+        d.yearLengthDays = durations.yearLengthDays;
+        d.useSeasonWeights = durations.useSeasonWeights;
+        copyIntArray(durations.seasonDays, d.seasonDays, new int[] { 24, 24, 24, 24 });
+        copyIntArray(durations.subPhaseDays, d.subPhaseDays, new int[] { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 });
+        copyIntArray(durations.randomMin, d.randomMin, new int[] { 6, 10, 6, 6 });
+        copyIntArray(durations.randomMax, d.randomMax, new int[] { 14, 26, 14, 30 });
+        d.sanitize();
+        defaultDuration = d;
     }
 
-    @SubscribeEvent
-    public void onConfigChanged(ConfigChangedEvent.PostConfigChangedEvent event) {
-        if (event.getModID().equals(Seasonality.MOD_ID)) {
-            Seasonality.LOGGER.info("Updated configuration");
-            loadConfiguration();
-        }
-    }
-
-    private void readIntArray(String key, int[] dst, int[] def, String comment) {
-        int[] src = config.get(CAT_DURATIONS, key, def, comment).getIntList();
-        for (int i = 0; i < dst.length; i++) {
-            dst[i] = i < src.length ? src[i] : def[i];
+    private static void copyIntArray(int[] src, int[] dst, int[] def) {
+        for(int i = 0; i < dst.length; i++) {
+            dst[i] = (src != null && i < src.length) ? src[i] : def[i];
         }
     }
 
@@ -165,12 +191,9 @@ public class TemporalConfig extends SyncedConfigHandler {
         return whitelistedDimensionsCache.contains(dimension);
     }
 
-    private void markRequiresWorldRestart(String category, String... keys) {
-        ConfigCategory cat = config.getCategory(category);
-        for (String key : keys) {
-            if (cat.containsKey(key)) {
-                cat.get(key).setRequiresWorldRestart(true);
-            }
-        }
+    public static DurationSettings getDefaultDurationSettings() {
+        DurationSettings copy = new DurationSettings();
+        copy.copyFrom(defaultDuration);
+        return copy;
     }
 }

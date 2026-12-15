@@ -23,7 +23,7 @@ import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-@Config(modid = Seasonality.MOD_ID, name = "seasonality_agriculture", category = "")
+@Config(modid = Seasonality.MOD_ID, name = "seasonality/agriculture", category = "")
 @Mod.EventBusSubscriber(modid = Seasonality.MOD_ID)
 public class AgriculturalConfig {
     public static GeneralSettings general = new GeneralSettings();

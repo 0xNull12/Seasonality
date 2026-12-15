@@ -7,15 +7,16 @@ import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-@Config(modid = Seasonality.MOD_ID, name = "Weather2RemasteredCompat", category = "")
+@Config(modid = Seasonality.MOD_ID, name = "seasonality/weather2", category = "")
 @Mod.EventBusSubscriber(modid = Seasonality.MOD_ID)
 public class Weather2Config {
     public static Wind wind = new Wind();
     public static Storms storms = new Storms();
-
     @SubscribeEvent
     public static void onChanged(ConfigChangedEvent.OnConfigChangedEvent e) {
-        if(e.getModID().equals(Seasonality.MOD_ID)) ConfigManager.sync(Seasonality.MOD_ID, Config.Type.INSTANCE);
+        if(e.getModID().equals(Seasonality.MOD_ID)) {
+            ConfigManager.sync(Seasonality.MOD_ID, Config.Type.INSTANCE);
+        }
     }
 
     public static class Wind {
