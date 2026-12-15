@@ -19,7 +19,6 @@ package com.oxnull.seasonality.handler.season;
 import com.oxnull.seasonality.api.season.ISeasonalPalette;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.config.TemporalConfig;
-import com.oxnull.seasonality.init.ConfigLoader;
 import net.minecraft.block.BlockOldLeaf;
 import net.minecraft.block.BlockPlanks;
 import net.minecraft.block.state.IBlockState;
@@ -41,21 +40,18 @@ public class BirchTintHandler {
             @Override
             public int colorMultiplier(IBlockState state, @Nullable IBlockAccess worldIn, @Nullable BlockPos pos, int tintIndex) {
                 BlockPlanks.EnumType plankType = state.getValue(BlockOldLeaf.VARIANT);
-
-                if (plankType == BlockPlanks.EnumType.SPRUCE) {
+                if(plankType == BlockPlanks.EnumType.SPRUCE) {
                     return ColorizerFoliage.getFoliageColorPine();
                 } else if (plankType == BlockPlanks.EnumType.BIRCH) {
                     int birchColor = ColorizerFoliage.getFoliageColorBirch();
                     EntityPlayer player = Minecraft.getMinecraft().player;
                     
-                    if (player == null || worldIn == null || pos == null) return birchColor;
-
+                    if(player == null || worldIn == null || pos == null) return birchColor;
                     int dimension = player.dimension;
-                    if (ConfigLoader.temporalConfig.changeBirchColour && TemporalConfig.isDimensionWhitelisted(dimension)) {
+                    if(TemporalConfig.aesthetics.changeBirchColour && TemporalConfig.isDimensionWhitelisted(dimension)) {
                         Biome biome = worldIn.getBiome(pos);
-                        if (BiomeClimateRegistry.isAffectedBySeasons(biome)) {
-                            ISeasonalPalette palette = BiomeClimateRegistry.usesTropicalCycle(biome)
-                                ? TemporalManager.getClientCalendar().getTropicalCycle() 
+                        if(BiomeClimateRegistry.isAffectedBySeasons(biome)) {
+                            ISeasonalPalette palette = BiomeClimateRegistry.usesTropicalCycle(biome) ? TemporalManager.getClientCalendar().getTropicalCycle() 
                                 : TemporalManager.getClientCalendar().getSubPhase();
                             birchColor = palette.getBirchColor();
                         }
