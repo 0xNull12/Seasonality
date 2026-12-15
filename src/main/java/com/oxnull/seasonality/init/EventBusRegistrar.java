@@ -68,9 +68,9 @@ public class EventBusRegistrar {
     private static BiomeColorHelper.ColorResolver originalFoliageResolver;
 
     @SideOnly(Side.CLIENT)
-    private static int cachedTick = -1;
+    private static int cachedTick;
     @SideOnly(Side.CLIENT)
-    private static int cachedDim = Integer.MIN_VALUE;
+    private static int cachedDim;
     @SideOnly(Side.CLIENT)
     private static ISeasonalPalette cachedPalette;
 
@@ -88,6 +88,8 @@ public class EventBusRegistrar {
 
     @SideOnly(Side.CLIENT)
     private static void registerSeasonColourHandlers() {
+        cachedTick = -1;
+        cachedDim = Integer.MIN_VALUE;
         originalGrassResolver = BiomeColorHelper.GRASS_COLOR;
         originalFoliageResolver = BiomeColorHelper.FOLIAGE_COLOR;
 
