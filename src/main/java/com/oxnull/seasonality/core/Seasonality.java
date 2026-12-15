@@ -19,6 +19,7 @@ package com.oxnull.seasonality.core;
 import com.oxnull.seasonality.assets.RuntimeAssets;
 import com.oxnull.seasonality.command.SeasonalityCommand;
 import com.oxnull.seasonality.compat.SereneSeasonsAliasInstaller;
+import com.oxnull.seasonality.config.ClimateConfig;
 import com.oxnull.seasonality.handler.client.SeasonColorRefreshHandler;
 import com.oxnull.seasonality.init.ConfigLoader;
 import com.oxnull.seasonality.init.BlockRegistry;
@@ -26,6 +27,7 @@ import com.oxnull.seasonality.init.CropFertilityCache;
 import com.oxnull.seasonality.init.EventBusRegistrar;
 import com.oxnull.seasonality.init.ItemRegistry;
 import com.oxnull.seasonality.proxy.CommonProxy;
+import com.oxnull.seasonality.command.CommandSeasonDuration;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -36,6 +38,7 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import com.oxnull.seasonality.Tags;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -43,18 +46,17 @@ import java.lang.reflect.Method;
 import java.util.Set;
 
 @Mod(
-    modid = Seasonality.MOD_ID,
-    name = Seasonality.MOD_NAME,
-    version = Seasonality.VERSION,
+    modid = Tags.MOD_ID,
+    name = Tags.MOD_NAME,
+    version = Tags.VERSION,
     acceptedMinecraftVersions = "[1.12.2]",
-    dependencies = "required-after:mixinbooter@[10.13,);"
+    dependencies = "required-after:mixinbooter@[10.13,);",
+    guiFactory = "com.oxnull.seasonality.client.SeasonalityGuiFactory"
 )
 public class Seasonality {
-
-    public static final String MOD_ID = "seasonality";
+	public static final String MOD_ID = "seasonality";
     public static final String MOD_NAME = "Seasonality";
-    public static final String VERSION = "0.1.3-beta";
-    
+    public static final String VERSION = Tags.VERSION;
     public static final Logger LOGGER = LogManager.getLogger(MOD_NAME);
 
     @Mod.Instance(MOD_ID)
@@ -70,7 +72,7 @@ public class Seasonality {
 
     @Mod.EventHandler
     public void construct(FMLConstructionEvent event){
-        if (event.getSide().isClient()) {
+        if (event.getSide().isClient() && ClimateConfig.general.sereneseasonsclock) {
             RuntimeAssets.checkAssets();
         }
     }
@@ -87,7 +89,7 @@ public class Seasonality {
         EventBusRegistrar.registerPreInitHandlers();
 
         proxy.registerRenderers();
-        if(event.getSide().isClient()) {
+        if(event.getSide().isClient() && ClimateConfig.general.sereneseasonsclock) {
             RuntimeAssets.registerGeneratedResourcePack();
         }
     }
@@ -164,6 +166,6 @@ public class Seasonality {
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new SeasonalityCommand());
-        event.registerServerCommand(new com.oxnull.seasonality.command.CommandSeasonDuration());
+        event.registerServerCommand(new CommandSeasonDuration());
     }
 }

@@ -27,6 +27,8 @@ import com.oxnull.seasonality.network.message.CycleSyncPacket;
 import com.oxnull.seasonality.season.SeasonalityASMHelper;
 import com.oxnull.seasonality.season.TemporalCalendar;
 import com.oxnull.seasonality.season.TemporalSavedData;
+import com.oxnull.seasonality.season.duration.AnnualSchedule;
+import com.oxnull.seasonality.season.ScheduledCalendar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -46,32 +48,36 @@ import java.util.Map;
 
 public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
     public static final Map<Integer, Integer> clientCycleTicks = new HashMap<>();
-    
+    public static final Map<Integer, AnnualSchedule> clientSchedules = new HashMap<>();
     private static int cachedClientTick = -1;
     private static int cachedClientDim = Integer.MIN_VALUE;
     private static TemporalCalendar cachedClientCalendar;
+    private static ITemporalState cachedClientState;
+    private static AnnualSchedule cachedClientSchedule;
+    private static final Map<Integer, CachedState> SERVER_CACHE = new HashMap<>();
 
     @SubscribeEvent
     public void onWorldTick(TickEvent.WorldTickEvent event) {
         World world = event.world;
         if (event.phase != TickEvent.Phase.END || world.isRemote) return;
 
-        if (!SyncedConfig.getBooleanValue(SeasonalityOption.PROGRESS_SEASON_WHILE_OFFLINE)) {
-            MinecraftServer server = world.getMinecraftServer();
-            if (server != null && server.getPlayerList().getCurrentPlayerCount() == 0) return;
-        }
-
         TemporalSavedData savedData = getTemporalSavedData(world);
-        int cycleDuration = TemporalCalendar.ZERO.getCycleDuration();
-        
-        if (cycleDuration <= 0) {
-            Seasonality.LOGGER.warn("Invalid cycle duration: {} skipping tick", cycleDuration);
-            return;
+        int dayDuration = TemporalCalendar.ZERO.getDayDuration();
+        // data.ensureSchedule(dayDuration, world.rand);
+        boolean yearRolled = false;
+
+        if(savedData.getSettings().mode.usesSchedule()) {
+            yearRolled = savedData.tickScheduled(dayDuration, world.rand);
+        } else {
+            int cycleDuration = TemporalCalendar.ZERO.getCycleDuration();
+            if(cycleDuration <= 0) {
+                Seasonality.LOGGER.warn("Invalid cycle duration: {} skipping tick", cycleDuration);
+                return;
+            }
+            savedData.seasonCycleTicks = (savedData.seasonCycleTicks + 1) % cycleDuration;
         }
 
-        savedData.seasonCycleTicks = (savedData.seasonCycleTicks + 1) % cycleDuration;
-
-        if (savedData.seasonCycleTicks % 20 == 0) {
+        if(yearRolled || savedData.seasonCycleTicks % 20 == 0) {
             sendSeasonUpdate(world);
             savedData.markDirty();
         }
@@ -94,13 +100,16 @@ public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
         if (!TemporalConfig.isDimensionWhitelisted(dimension)) return;
 
         int currentTicks = clientCycleTicks.merge(dimension, 1, Integer::sum);
+        AnnualSchedule sch = clientSchedules.get(dimension);
+        long total = (sch != null) ? sch.totalTicks() : TemporalCalendar.ZERO.getCycleDuration();
+        if(total > 0 && currentTicks >= total) { 
+            clientCycleTicks.put(dimension, 0);
+        }
         int cycleDuration = TemporalCalendar.ZERO.getCycleDuration();
         
         if (cycleDuration > 0 && currentTicks >= cycleDuration) {
             clientCycleTicks.put(dimension, 0);
         }
-        
-        TemporalCalendar calendar = getClientCalendar();
     }
 
     @SubscribeEvent
@@ -133,10 +142,12 @@ public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
     }
 
     public static void sendSeasonUpdate(World world) {
-        if (!world.isRemote) {
-            TemporalSavedData savedData = getTemporalSavedData(world);
-            NetworkDispatcher.CHANNEL.sendToAll(new CycleSyncPacket(world.provider.getDimension(), savedData.seasonCycleTicks));
+        if(world.isRemote) {    
+            return;
         }
+        TemporalSavedData data = getTemporalSavedData(world);
+        int[] phases = data.isScheduled() ? data.getSchedule().toArray() : new int[0];
+        NetworkDispatcher.CHANNEL.sendToAll(new CycleSyncPacket(world.provider.getDimension(), data.seasonCycleTicks, phases));
     }
 
     public static TemporalSavedData getTemporalSavedData(World world) {
@@ -145,28 +156,47 @@ public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
 
         if (data == null) {
             data = new TemporalSavedData(TemporalSavedData.DATA_IDENTIFIER);
+            // New World: Initial durations per world based on global defaults
+            data.applySettings(TemporalConfig.getDefaultDurationSettings(), TemporalCalendar.ZERO.getDayDuration(), world.rand);
             int startingPhase = SyncedConfig.getIntValue(SeasonalityOption.STARTING_SUB_SEASON);
-            
-            if (startingPhase == 0) {
-                data.seasonCycleTicks = (world.rand.nextInt(12)) * TemporalCalendar.ZERO.getSubPhaseDuration();
-            } else if (startingPhase > 0) {
-                data.seasonCycleTicks = (startingPhase - 1) * TemporalCalendar.ZERO.getSubPhaseDuration();
-            }
+            int phaseIndex = startingPhase == 0 ? world.rand.nextInt(12) : startingPhase > 0 ? startingPhase - 1 : 0;
+            data.seasonCycleTicks = data.isScheduled() ? (int) data.getSchedule().startTick(phaseIndex) : phaseIndex * TemporalCalendar.ZERO.getSubPhaseDuration();
             storage.setData(TemporalSavedData.DATA_IDENTIFIER, data);
             data.markDirty();
+        } else {
+            // Existing world: Rebuild only if a schedule is required and it is not available
+            data.ensureSchedule(TemporalCalendar.ZERO.getDayDuration(), world.rand);
         }
         return data;
     }
 
-    public static TemporalCalendar getClientCalendar() {
+    public static ITemporalState getClientCalendar() {
         int dim = Minecraft.getMinecraft().player != null ? Minecraft.getMinecraft().player.dimension : 0;
         int tick = clientCycleTicks.getOrDefault(dim, 0);
-        if (tick != cachedClientTick || dim != cachedClientDim) {
+        AnnualSchedule sch = clientSchedules.get(dim);
+        if(tick != cachedClientTick || dim != cachedClientDim || sch != cachedClientSchedule) {
             cachedClientTick = tick;
             cachedClientDim = dim;
-            cachedClientCalendar = new TemporalCalendar(tick);
+            cachedClientSchedule = sch;
+            cachedClientCalendar = null;
+            cachedClientState = (sch != null) ? new ScheduledCalendar(tick, sch, TemporalCalendar.ZERO.getDayDuration()) : new TemporalCalendar(tick);
         }
-        return cachedClientCalendar;
+        return cachedClientState;
+    }
+    
+    private static final class CachedState {
+        int ticks, dayDuration; AnnualSchedule schedule; ITemporalState state;
+        CachedState(int t, int d, AnnualSchedule s, ITemporalState st) {
+            ticks = t; dayDuration = d; schedule = s; state = st;
+        }
+    }
+    
+    public static void applyClientSchedule(int dim, int[] phaseTicks) {
+        if(phaseTicks != null && phaseTicks.length == AnnualSchedule.PHASES) {
+            clientSchedules.put(dim, AnnualSchedule.of(phaseTicks));
+        } else {
+            clientSchedules.remove(dim);
+        }
     }
 
     @Override

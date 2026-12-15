@@ -3,18 +3,24 @@ I'll use this to keep a brief record of my updates these aren't final changes.
 
 My list of goals is located in todo.md
 
-### [0.1.4-beta] - In development
+### [0.1.4-beta] - 14/12/2026
 
-#### What's New
-I'm implementing an idea from Serene Seasons [SereneSeasons/#545](https://github.com/Glitchfiend/SereneSeasons/issues/545) that I think is a great idea, even though it hasn't been implemented yet
+### Added
 
-### [0.1.3-beta] - 11/22/226
+
+### [0.1.3-beta] - November 22, 2026
 
 ### What's New
 - The greenhouse glass texture is now transparent (so it no longer looks like a blue concrete block)
+- This feature [SereneSeasons/#545](https://github.com/Glitchfiend/SereneSeasons/issues/545) has been implemented with new /sduration commands to configure it
+- A paper calendar has been added to replace the seasonal clock to avoid copyright issues
+- .cfg options can now be edited from the game settings
+
+### Changes
+- Compatibility with mods that rely heavily on Serene Seasons has been improved to prevent crashes
 
 ### Fixes
-- Fixed a bug that caused the program to crash unexpectedly due to outdated dependencies (FutureMC, Farmer's Delight Legacy, and others)
+- Fixed a crash caused by mods that required Serene Seasons to run in a specific order (FutureMC, Farmer’s Delight Legacy, and others)
 
 ### [0.1.2-beta] - 11/20/2026
 

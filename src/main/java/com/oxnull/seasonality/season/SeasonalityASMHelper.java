@@ -35,7 +35,7 @@ import net.minecraft.world.biome.Biome;
 import javax.annotation.Nullable;
 
 /**
- * Determines temperature and climate change calculations based on the current season
+ * Determines temperature and climate change estimates based on the current season
  */
 public class SeasonalityASMHelper {
     public static boolean canSnowAtInSeason(World world, BlockPos pos, boolean checkLight, @Nullable ITemporalState state) {
@@ -44,27 +44,27 @@ public class SeasonalityASMHelper {
 
     public static boolean canSnowAtInSeason(World world, BlockPos pos, boolean checkLight, @Nullable ITemporalState state, boolean useUnmodifiedTemperature) {
         Biome biome = world.getBiome(pos);
-
-        if (!BiomeClimateRegistry.isAffectedBySeasons(biome)) {
+        if(!BiomeClimateRegistry.isAffectedBySeasons(biome)) {
             return canSnowAtVanilla(world, pos, checkLight, biome);
         }
 
         boolean dimensionWhitelisted = TemporalConfig.isDimensionWhitelisted(world.provider.getDimension());
         float temperature = biome.getTemperature(pos);
-
-        if (!useUnmodifiedTemperature && dimensionWhitelisted) {
-            if (BiomeClimateRegistry.usesTropicalCycle(biome)) return false;
+        if(!useUnmodifiedTemperature && dimensionWhitelisted) {
+            if(BiomeClimateRegistry.usesTropicalCycle(biome)) {
+                return false;
+            }
             temperature = getFloatTemperature(world, biome, pos);
         }
 
-        if (temperature >= 0.15F) {
+        if(temperature >= 0.15F) {
             return false;
-        } else if (biome.getDefaultTemperature() >= 0.15F && !ConfigLoader.temporalConfig.generateSnow) {
+        } else if(biome.getDefaultTemperature() >= 0.15F && !ConfigLoader.temporalConfig.generateSnow) {
             return false;
-        } else if (checkLight) {
-            if (pos.getY() >= 0 && pos.getY() < 256 && world.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
+        } else if(checkLight) {
+            if(pos.getY() >= 0 && pos.getY() < 256 && world.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
                 IBlockState blockState = world.getBlockState(pos);
-                if (blockState.getBlock().isAir(blockState, world, pos) && Blocks.SNOW_LAYER.canPlaceBlockAt(world, pos)) {
+                if(blockState.getBlock().isAir(blockState, world, pos) && Blocks.SNOW_LAYER.canPlaceBlockAt(world, pos)) {
                     return true;
                 }
             }
@@ -79,32 +79,35 @@ public class SeasonalityASMHelper {
 
     public static boolean canBlockFreezeInSeason(World world, BlockPos pos, boolean noWaterAdj, @Nullable ITemporalState state, boolean useUnmodifiedTemperature) {
         Biome biome = world.getBiome(pos);
-
-        if (!BiomeClimateRegistry.isAffectedBySeasons(biome)) {
+        if(!BiomeClimateRegistry.isAffectedBySeasons(biome)) {
             return canBlockFreezeVanilla(world, pos, noWaterAdj, biome);
         }
 
         boolean dimensionWhitelisted = TemporalConfig.isDimensionWhitelisted(world.provider.getDimension());
         float temperature = biome.getTemperature(pos);
-
-        if (!useUnmodifiedTemperature && dimensionWhitelisted) {
-            if (BiomeClimateRegistry.usesTropicalCycle(biome)) return false;
+        if(!useUnmodifiedTemperature && dimensionWhitelisted) {
+            if(BiomeClimateRegistry.usesTropicalCycle(biome)) {
+                return false;
+            }
             temperature = getFloatTemperature(world, biome, pos);
         }
 
-        if (temperature >= 0.15F) {
+        if(temperature >= 0.15F) {
             return false;
-        } else if (biome.getDefaultTemperature() >= 0.15F && !ConfigLoader.temporalConfig.generateIce) {
+        } else if(biome.getDefaultTemperature() >= 0.15F && !ConfigLoader.temporalConfig.generateIce) {
             return false;
         } else {
-            if (pos.getY() >= 0 && pos.getY() < 256 && world.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
+            if(pos.getY() >= 0 && pos.getY() < 256 && world.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
                 IBlockState iblockstate = world.getBlockState(pos);
                 Block block = iblockstate.getBlock();
-
-                if ((block == Blocks.WATER || block == Blocks.FLOWING_WATER) && iblockstate.getValue(BlockLiquid.LEVEL) == 0) {
-                    if (!noWaterAdj) return true;
+                if((block == Blocks.WATER || block == Blocks.FLOWING_WATER) && iblockstate.getValue(BlockLiquid.LEVEL) == 0) {
+                    if(!noWaterAdj) {
+                        return true;
+                    }
                     boolean flag = world.isWater(pos.west()) && world.isWater(pos.east()) && world.isWater(pos.north()) && world.isWater(pos.south());
-                    if (!flag) return true;
+                    if(!flag) {
+                        return true;
+                    }
                 }
             }
             return false;
@@ -113,22 +116,25 @@ public class SeasonalityASMHelper {
 
     public static boolean isRainingAtInSeason(World world, BlockPos pos, ITemporalState state) {
         Biome biome = world.getBiome(pos);
-
-        if (BiomeClimateRegistry.usesTropicalCycle(biome) && BiomeClimateRegistry.isAffectedBySeasons(biome) && TemporalConfig.isDimensionWhitelisted(world.provider.getDimension())) {
+        if(BiomeClimateRegistry.usesTropicalCycle(biome) && BiomeClimateRegistry.isAffectedBySeasons(biome) && TemporalConfig.isDimensionWhitelisted(world.provider.getDimension())) {
             AnnualSeason.TropicalCycle tropicalCycle = state.getTropicalCycle();
-            switch (tropicalCycle) {
-                case MID_DRY: return false;
-                case MID_WET: return true;
-                default: return biome.canRain();
+            switch(tropicalCycle) {
+                case MID_DRY: 
+                    return false;
+                case MID_WET: 
+                    return true;
+                default: 
+                    return biome.canRain();
             }
         }
-
-        if (biome.getEnableSnow() || world.canSnowAt(pos, false)) return false;
+        if(biome.getEnableSnow() || world.canSnowAt(pos, false)) {
+            return false;
+        }
         return biome.canRain();
     }
 
     public static float getFloatTemperature(World world, Biome biome, BlockPos pos) {
-        if (!TemporalConfig.isDimensionWhitelisted(world.provider.getDimension())) {
+        if(!TemporalConfig.isDimensionWhitelisted(world.provider.getDimension())) {
             return biome.getTemperature(pos);
         }
         return getFloatTemperature(new TemporalCalendar(SeasonalityAPI.getTemporalState(world).getCycleTicks()).getSubPhase(), biome, pos);
@@ -137,9 +143,8 @@ public class SeasonalityASMHelper {
     public static float getFloatTemperature(AnnualSeason.SubPhase subPhase, Biome biome, BlockPos pos) {
         boolean tropicalBiome = BiomeClimateRegistry.usesTropicalCycle(biome);
         float biomeTemp = biome.getTemperature(pos);
-
         if (!tropicalBiome && biome.getDefaultTemperature() <= 0.8F && BiomeClimateRegistry.isAffectedBySeasons(biome)) {
-            switch (subPhase) {
+            switch(subPhase) {
                 case LATE_SPRING:
                 case EARLY_AUTUMN:
                     biomeTemp = MathHelper.clamp(biomeTemp - 0.1F, -0.5F, 2.0F); break;
@@ -159,12 +164,15 @@ public class SeasonalityASMHelper {
     }
 
     public static boolean shouldRenderRainSnow(World world, Biome biome) {
-        if (BiomeClimateRegistry.usesTropicalCycle(biome) && BiomeClimateRegistry.isAffectedBySeasons(biome) && TemporalConfig.isDimensionWhitelisted(world.provider.getDimension())) {
+        if(BiomeClimateRegistry.usesTropicalCycle(biome) && BiomeClimateRegistry.isAffectedBySeasons(biome) && TemporalConfig.isDimensionWhitelisted(world.provider.getDimension())) {
             AnnualSeason.TropicalCycle tropicalCycle = SeasonalityAPI.getTemporalState(world).getTropicalCycle();
-            switch (tropicalCycle) {
-                case MID_DRY: return false;
-                case MID_WET: return true;
-                default: return biome.canRain() || biome.getEnableSnow();
+            switch(tropicalCycle) {
+                case MID_DRY:
+                    return false;
+                case MID_WET:
+                    return true;
+                default:
+                    return biome.canRain() || biome.getEnableSnow();
             }
         }
         return biome.canRain() || biome.getEnableSnow();

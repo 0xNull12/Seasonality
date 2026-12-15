@@ -48,5 +48,10 @@ public class ClimateConfig {
         @Config.Comment("Max chunks processed per world tick for snow/ice recalculation. Lower = smoother TPS, slower spread.")
 		@Config.RangeInt(min = 1, max = 64)
 		public int chunksPerTick = 4;
+
+        @Config.RequiresMcRestart
+        @Config.Comment("If you want to enable the Serene Seasons Season Clock, you can do so here")
+        @Config.Name("Serene Seasons Clock")
+        public boolean sereneseasonsclock = false;
     }
 }

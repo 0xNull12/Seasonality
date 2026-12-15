@@ -17,9 +17,12 @@
 package com.oxnull.seasonality.command;
 
 import com.oxnull.seasonality.api.season.AnnualSeason;
+import com.oxnull.seasonality.api.season.ITemporalState;
+import com.oxnull.seasonality.api.season.SeasonalityAPI;
 import com.oxnull.seasonality.handler.season.TemporalManager;
 import com.oxnull.seasonality.season.TemporalCalendar;
 import com.oxnull.seasonality.season.TemporalSavedData;
+import com.oxnull.seasonality.season.ScheduledCalendar;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -75,28 +78,27 @@ public class SeasonalityCommand extends CommandBase {
 
     private void getSeason(ICommandSender sender, String[] args) throws CommandException {
         EntityPlayer player = getCommandSenderAsPlayer(sender);
-        TemporalSavedData data = TemporalManager.getTemporalSavedData(player.world);
-
-        int seasonCycleTicks = data.seasonCycleTicks;
-        TemporalCalendar time = new TemporalCalendar(seasonCycleTicks);
+        ITemporalState time = SeasonalityAPI.getTemporalState(player.world);
         AnnualSeason.SubPhase phase = time.getSubPhase();
 
-        int subPhaseDuration = time.getSubPhaseDuration();
-        int index = Arrays.asList(AnnualSeason.SubPhase.VALUES).indexOf(phase);
-
         int ticksTillNext;
-        if (index == 11) {
-            int cycleDuration = subPhaseDuration * 12;
-            ticksTillNext = cycleDuration - seasonCycleTicks;
+        if(time instanceof ScheduledCalendar) {
+            ticksTillNext = ((ScheduledCalendar) time).remainingTicksInPhase();
         } else {
-            ticksTillNext = subPhaseDuration * (index + 1) - seasonCycleTicks;
+            int subPhaseDuration = time.getSubPhaseDuration();
+            int index = phase.ordinal();
+            int currentTicks = time.getCycleTicks();
+            ticksTillNext = (index == 11)
+                    ? time.getCycleDuration() - currentTicks
+                    : subPhaseDuration * (index + 1) - currentTicks;
         }
 
         int totalSeconds = ticksTillNext / 20;
         int days = totalSeconds / 86400;
         int hours = (totalSeconds % 86400) / 3600;
-        
-        sender.sendMessage(new TextComponentTranslation("commands.seasonality.getseason", getPhaseName(phase), days, hours));
+
+        sender.sendMessage(new TextComponentTranslation("commands.seasonality.getseason",
+                getPhaseName(phase), days, hours));
     }
 
     private void setSeason(ICommandSender sender, String[] args) throws CommandException {
@@ -115,9 +117,11 @@ public class SeasonalityCommand extends CommandBase {
             }
         }
 
-        if (newPhase != null) {
+        if(newPhase != null) {
             TemporalSavedData seasonData = TemporalManager.getTemporalSavedData(player.world);
-            seasonData.seasonCycleTicks = TemporalCalendar.ZERO.getSubPhaseDuration() * newPhase.ordinal();
+            seasonData.seasonCycleTicks = seasonData.isScheduled()
+                    ? (int) seasonData.getSchedule().startTick(newPhase.ordinal())
+                    : TemporalCalendar.ZERO.getSubPhaseDuration() * newPhase.ordinal();
             seasonData.markDirty();
             TemporalManager.sendSeasonUpdate(player.world);
             sender.sendMessage(new TextComponentTranslation("commands.seasonality.setseason.success", getPhaseName(newPhase)));

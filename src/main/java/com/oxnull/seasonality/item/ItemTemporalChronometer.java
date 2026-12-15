@@ -17,8 +17,10 @@
 package com.oxnull.seasonality.item;
 
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
+import com.oxnull.seasonality.api.season.ITemporalState;
 import com.oxnull.seasonality.config.TemporalConfig;
 import com.oxnull.seasonality.season.TemporalCalendar;
+import com.oxnull.seasonality.season.ScheduledCalendar;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.IItemPropertyGetter;
@@ -38,32 +40,47 @@ import java.util.Map;
  */
 public class ItemTemporalChronometer extends Item {
     private final Map<Integer, ChronometerAnimationState> animationStates = new HashMap<>();
-
     public ItemTemporalChronometer() {
-        this.addPropertyOverride(new ResourceLocation("time"), new IItemPropertyGetter() {
+		this.addPropertyOverride(new ResourceLocation("seasonality", "phase"), new IItemPropertyGetter() {
             @Override
             @SideOnly(Side.CLIENT)
             public float apply(ItemStack stack, World world, EntityLivingBase entity) {
                 Entity holder = entity != null ? entity : stack.getItemFrame();
-                if (world == null && holder != null) {
+                if(world == null && holder != null) {
                     world = holder.world;
                 }
 
-                if (world == null) return 0.0F;
+                if(world == null) return 1.0F; 
 
-                double frame;
+                double targetFrame;
                 int dimension = world.provider.getDimension();
 
                 if (TemporalConfig.isDimensionWhitelisted(dimension)) {
-                    int cycleTicks = SeasonalityAPI.getTemporalState(world).getCycleTicks();
-                    frame = (double) cycleTicks / TemporalCalendar.ZERO.getCycleDuration();
+                    ITemporalState state = SeasonalityAPI.getTemporalState(world);
+                    if(state == null) return 0.0F;
+                    if(state instanceof ScheduledCalendar) {
+                        ScheduledCalendar sc = (ScheduledCalendar) state;
+                        int idx = sc.phaseIndex();
+                        int len = Math.max(1, sc.getSubPhaseDuration());
+                        int remaining = sc.remainingTicksInPhase();
+                        double within = 1.0D - ((double) remaining / (double) len);
+                        targetFrame = (idx + MathHelper.clamp((float) within, 0.0F, 1.0F)) / 12.0D;
+                    } else {
+                        int cycleDuration = state.getCycleDuration();
+                        if(cycleDuration <= 0) return 0.0F;
+                        targetFrame = (double) state.getCycleTicks() / (double) cycleDuration;
+                    }
                 } else {
-                    frame = Math.random();
+                    targetFrame = Math.random();
                 }
 
                 ChronometerAnimationState state = animationStates.computeIfAbsent(dimension, k -> new ChronometerAnimationState());
-                frame = state.calculateSmoothedFrame(world, frame);
-                return MathHelper.positiveModulo((float) frame, 1.0F);
+                double smoothedFrame = state.calculateSmoothedFrame(world, targetFrame);
+                float normalizedProgress = MathHelper.positiveModulo((float) smoothedFrame, 1.0F);
+                int phaseIndex = MathHelper.floor(normalizedProgress * 12.0F);
+                phaseIndex = MathHelper.clamp(phaseIndex, 0, 11);
+
+                return (float) phaseIndex / 12.0F;
             }
         });
     }
@@ -90,3 +107,4 @@ public class ItemTemporalChronometer extends Item {
         }
     }
 }
+

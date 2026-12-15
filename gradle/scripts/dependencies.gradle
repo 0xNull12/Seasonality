@@ -75,6 +75,8 @@ dependencies {
     // implementation ('com.google.code.gson:gson:2.8.6') {
     //     transitive = false
     // }
+    compileOnly ('curse.maven:weather-2-remastered-695602:7670711')
+    compileOnly files('libs/coroutil-1.12.1-1.2.37.jar')
 }
 
 // Need reobfJar to use uber jars, so dependencies that are shaded in are present

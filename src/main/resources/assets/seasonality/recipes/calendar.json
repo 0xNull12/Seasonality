@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "PPP",
+    "F  "
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "P": { "item": "minecraft:paper" },
+    "F": { "item": "minecraft:red_flower", "data": 2 }
+  },
+  "result": {
+    "item": "seasonality:calendar",
+    "count": 1
+  }
+}

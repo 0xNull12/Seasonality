@@ -48,7 +48,7 @@ public class ClimateRecalculationHandler {
     private static final ConcurrentHashMap<String, Long> trackedPlayerChunks = new ConcurrentHashMap<>();
     
     private int recalculationCooldown = 0;
-    private static final int RECALCULATION_INTERVAL = 200; // 10 seconds
+    private static final int RECALCULATION_INTERVAL = ClimateConfig.general.timeToRecalculateSnow; // 10 seconds // El valor original es 200, solo es probando
 
     private boolean isRecalculationEnabled(World world) {
         return !world.isRemote

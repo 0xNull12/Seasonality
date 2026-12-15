@@ -9,6 +9,7 @@ tile.season_sensor_winter.name=Sensor de Época (Invierno)
 
 # Items
 item.season_clock.name=Reloj de las Estaciones
+item.calendar.name=Calendario estacional
 item.seasonality_icon.name=Icono de Temporadas
 
 # Sub-Fases

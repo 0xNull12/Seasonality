@@ -10,6 +10,7 @@ tile.season_sensor_winter.name=Season Sensor (Winter)
 
 # Items
 item.season_clock.name=Seasonal Clock
+item.calendar.name=Seasonal Calendar
 item.seasonality_icon.name=Seasonality Icon
 
 # Sub-Phases (Seasonal Cycle Stages)
@@ -31,6 +32,14 @@ commands.seasonality.usage=/seasonality <getseason|setseason> [subphase]
 commands.seasonality.getseason=Current season: %s. Time until next phase: %s days, %s hours
 commands.seasonality.setseason.success=Season successfully set to %s
 commands.seasonality.setseason.fail=Unknown sub-phase: %s. Use tab completion for valid options
+commands.seasonality.seasonduration.usage=/seasonduration <show|mode|year|season|subphase|random|reset> ...
+commands.seasonality.seasonduration.reset.ok=Durations reset to DEFAULT
+commands.seasonality.seasonduration.random.errormaxthanmin=min cannot be greater than max
+commands.seasonality.seasonduration.subphase.ok=12 updated sub-phases
+commands.seasonality.seasonduration.season.ok=%s = %d days
+commands.seasonality.seasonduration.year.ok=Full year = %d days
+commands.seasonality.seasonduration.mode.durationmode.ok=Duration mode: 
+commands.seasonality.seasonduration.seasonIndex=Invalid station: %s
 
 # Crop Fertility Tooltips
 tooltip.seasonality.fertile_season=Fertile in:

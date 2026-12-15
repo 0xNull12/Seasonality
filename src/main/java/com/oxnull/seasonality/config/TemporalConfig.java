@@ -18,9 +18,13 @@ package com.oxnull.seasonality.config;
 
 import com.oxnull.seasonality.api.config.SeasonalityOption;
 import com.oxnull.seasonality.core.Seasonality;
+import com.oxnull.seasonality.season.duration.DurationMode;
+import com.oxnull.seasonality.season.duration.DurationSettings;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.common.config.ConfigCategory;
 
 import java.io.File;
 import java.util.Collections;
@@ -32,6 +36,13 @@ public class TemporalConfig extends SyncedConfigHandler {
     public static final String CAT_WEATHER = "Weather Settings";
     public static final String CAT_AESTHETICS = "Aesthetic Settings";
     public static final String CAT_DIMENSIONS = "Dimension Settings";
+    public static final String CAT_DURATIONS = "Season Duration Settings";
+    private static volatile DurationSettings defaultDuration = new DurationSettings();
+    public static DurationSettings getDefaultDurationSettings() {
+        DurationSettings copy = new DurationSettings();
+        copy.copyFrom(defaultDuration);
+        return copy;
+    }
 
     public static TemporalConfig instance;
 
@@ -49,6 +60,10 @@ public class TemporalConfig extends SyncedConfigHandler {
         super(configFile, "TemporalClimatics Settings");
         instance = this;
         MinecraftForge.EVENT_BUS.register(this);
+    }
+    
+    public Configuration getConfiguration() {
+        return config;
     }
 
     @Override
@@ -84,6 +99,30 @@ public class TemporalConfig extends SyncedConfigHandler {
                 }
             }
             whitelistedDimensionsCache = Collections.unmodifiableSet(newCache);
+            // Setting the Season Duration (default values for new worlds world-specific values are saved in the save file)
+            DurationSettings d = new DurationSettings();
+            d.mode = DurationMode.parse(config.getString("Duration Mode", CAT_DURATIONS, "DEFAULT",
+                    "DEFAULT (legacy uniform) | YEAR_LENGTH | PER_SEASON | PER_SUBPHASE | RANDOM_RANGE"));
+            d.yearLengthDays = config.getInt("Year Length Days", CAT_DURATIONS, 96, 1, DurationSettings.MAX_DAYS,
+                    "YEAR_LENGTH: total number of days in a full year (all 4 seasons).");
+            d.useSeasonWeights = config.getBoolean("Use Season Weights", CAT_DURATIONS, false,
+                    "YEAR_LENGTH: Distribute the year using Season Days as relative weights, rather than distributing it evenly.");
+
+            readIntArray("Season Days", d.seasonDays, new int[]{24, 24, 24, 24},
+                    "PER_SEASON: days per season (spring, summer, autumn, winter).");
+            readIntArray("Sub Phase Days", d.subPhaseDays, new int[]{8,8,8,8,8,8,8,8,8,8,8,8},
+                    "PER_SUBPHASE: days for each of the 12 sub-phases, in order.");
+            readIntArray("Random Min Days", d.randomMin, new int[]{6, 10, 6, 6},
+                    "RANDOM_RANGE: minimum days per season, re-rolled every year.");
+            readIntArray("Random Max Days", d.randomMax, new int[]{14, 26, 14, 30},
+                    "RANDOM_RANGE: maximum days per season, re-rolled every year.");
+
+            d.sanitize();
+            defaultDuration = d;
+            markRequiresWorldRestart(CAT_TIME,
+                    SeasonalityOption.DAY_DURATION.getOptionName(),
+                    SeasonalityOption.SUB_SEASON_DURATION.getOptionName(),
+                    SeasonalityOption.STARTING_SUB_SEASON.getOptionName());
         } catch (Exception e) {
             Seasonality.LOGGER.error("Failed to load the configuration", e);
         } finally {
@@ -98,8 +137,24 @@ public class TemporalConfig extends SyncedConfigHandler {
             loadConfiguration();
         }
     }
+    
+   private void readIntArray(String key, int[] dst, int[] def, String comment) {
+        int[] src = config.get(CAT_DURATIONS, key, def, comment).getIntList();
+        for(int i = 0; i < dst.length; i++) {
+            dst[i] = i < src.length ? src[i] : def[i];
+        }
+    }
 
     public static boolean isDimensionWhitelisted(int dimension) {
         return whitelistedDimensionsCache.contains(dimension);
+    }
+    
+    private void markRequiresWorldRestart(String category, String... keys) {
+        ConfigCategory cat = config.getCategory(category);
+        for(String key : keys) {
+            if(cat.containsKey(key)) {
+                cat.get(key).setRequiresWorldRestart(true);
+            }
+        }
     }
 }

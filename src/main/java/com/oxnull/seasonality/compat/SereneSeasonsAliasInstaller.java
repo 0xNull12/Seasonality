@@ -41,7 +41,7 @@ public final class SereneSeasonsAliasInstaller {
                 copy.put("sereneseasons", alias);
                 f.set(loader, copy);
 
-                Seasonality.LOGGER.info("[Seasonality-Compat] The sereneseasons modid was recorded (field "{}").", f.getName());
+                Seasonality.LOGGER.info("[Seasonality-Compat] The sereneseasons modid was recorded (field {}).", f.getName());
                 return;
             }
             Seasonality.LOGGER.warn("[Seasonality-Compat] The indexed mod map for Forge was not found; compatibility with Serene Seasons is disabled");

@@ -24,6 +24,8 @@ import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.item.ItemSeasonalityBlock;
 import com.oxnull.seasonality.season.TemporalCalendar;
 import com.oxnull.seasonality.tileentity.TileEntityTemporalSensor;
+import com.oxnull.seasonality.api.season.ITemporalState;
+import com.oxnull.seasonality.season.ScheduledCalendar;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.SoundType;
@@ -99,17 +101,27 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
         }
 
         int power = 0;
-        int seasonDuration = TemporalCalendar.ZERO.getSeasonDuration();
-        int startTicks = this.detectorType.ordinal() * seasonDuration;
-        int endTicks = startTicks + seasonDuration;
-        int currentTicks = SeasonalityAPI.getTemporalState(world).getCycleTicks();
-
-        if (currentTicks >= startTicks && currentTicks <= endTicks) {
-            float delta = (float)(currentTicks - startTicks) / (float)seasonDuration;
-            power = (int)Math.min(delta * 15.0F + 1.0F, 15.0F);
+        ITemporalState state = SeasonalityAPI.getTemporalState(world);
+        int seasonIndex = this.detectorType.ordinal();
+        int startTicks;
+        int seasonDuration;
+        if(state instanceof ScheduledCalendar) {
+            ScheduledCalendar sc = (ScheduledCalendar) state;
+            startTicks = sc.seasonStartTick(seasonIndex);
+            seasonDuration = sc.seasonTicks(seasonIndex);
+        } else {
+            seasonDuration = TemporalCalendar.ZERO.getSeasonDuration();
+            startTicks = seasonIndex * seasonDuration;
         }
 
-        if (currentState.getValue(POWER) != power) {
+        int endTicks = startTicks + seasonDuration;
+        int currentTicks = state.getCycleTicks();
+        if(seasonDuration > 0 && currentTicks >= startTicks && currentTicks <= endTicks) {
+            float delta = (float) (currentTicks - startTicks) / (float) seasonDuration;
+            power = (int) Math.min(delta * 15.0F + 1.0F, 15.0F);
+        }
+
+        if(currentState.getValue(POWER) != power) {
             world.setBlockState(pos, currentState.withProperty(POWER, power), 3);
         }
     }

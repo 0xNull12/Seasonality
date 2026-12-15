@@ -1,0 +1,21 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "seasonality:items/calendar_null"
+  },
+  "overrides": [
+    { "predicate": { "seasonality:phase": 0.0000 }, "model": "seasonality:item/calendar_00" },
+    { "predicate": { "seasonality:phase": 0.0833 }, "model": "seasonality:item/calendar_01" },
+    { "predicate": { "seasonality:phase": 0.1666 }, "model": "seasonality:item/calendar_02" },
+    { "predicate": { "seasonality:phase": 0.2500 }, "model": "seasonality:item/calendar_03" },
+    { "predicate": { "seasonality:phase": 0.3333 }, "model": "seasonality:item/calendar_04" },
+    { "predicate": { "seasonality:phase": 0.4166 }, "model": "seasonality:item/calendar_05" },
+    { "predicate": { "seasonality:phase": 0.5000 }, "model": "seasonality:item/calendar_06" },
+    { "predicate": { "seasonality:phase": 0.5833 }, "model": "seasonality:item/calendar_07" },
+    { "predicate": { "seasonality:phase": 0.6666 }, "model": "seasonality:item/calendar_08" },
+    { "predicate": { "seasonality:phase": 0.7500 }, "model": "seasonality:item/calendar_09" },
+    { "predicate": { "seasonality:phase": 0.8333 }, "model": "seasonality:item/calendar_10" },
+    { "predicate": { "seasonality:phase": 0.9166 }, "model": "seasonality:item/calendar_11" },
+    { "predicate": { "seasonality:phase": 1.0000 }, "model": "seasonality:item/calendar_null" }
+  ]
+}

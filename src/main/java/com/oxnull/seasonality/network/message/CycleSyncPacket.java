@@ -27,31 +27,45 @@ import net.minecraftforge.fml.relauncher.Side;
 public class CycleSyncPacket implements IMessage, IMessageHandler<CycleSyncPacket, IMessage> {
     public int dimension;
     public int seasonCycleTicks;
+    public int[] phaseTicks = new int[0];
 
     public CycleSyncPacket() {}
 
-    public CycleSyncPacket(int dimension, int seasonCycleTicks) {
+    public CycleSyncPacket(int dimension, int seasonCycleTicks, int[] phaseTicks) {
         this.dimension = dimension;
         this.seasonCycleTicks = seasonCycleTicks;
+        this.phaseTicks = phaseTicks != null ? phaseTicks : new int[0];
     }
 
     @Override
     public void fromBytes(ByteBuf buf) {
         this.dimension = buf.readInt();
         this.seasonCycleTicks = buf.readInt();
+        int len = buf.readInt();
+        this.phaseTicks = new int[len];
+        for(int i = 0; i < len; i++) {
+            this.phaseTicks[i] = buf.readInt();
+        }
     }
 
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeInt(this.dimension);
         buf.writeInt(this.seasonCycleTicks);
+        buf.writeInt(this.phaseTicks.length);
+        for(int v : this.phaseTicks) {
+             buf.writeInt(v);
+        }
     }
 
     @Override
     public IMessage onMessage(CycleSyncPacket message, MessageContext ctx) {
-        if (ctx.side == Side.CLIENT) {
-            if (Minecraft.getMinecraft().player == null) return null;
+        if(ctx.side == Side.CLIENT) {
+            if(Minecraft.getMinecraft().player == null) {
+                return null;
+            }
             TemporalManager.clientCycleTicks.put(message.dimension, message.seasonCycleTicks);
+            TemporalManager.applyClientSchedule(message.dimension, message.phaseTicks);
         }
         return null;
     }
