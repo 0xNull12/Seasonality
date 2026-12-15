@@ -22,7 +22,6 @@ import com.oxnull.seasonality.api.season.AnnualSeason;
 import com.oxnull.seasonality.api.season.ITemporalState;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
 import com.oxnull.seasonality.config.TemporalConfig;
-import com.oxnull.seasonality.init.ConfigLoader;
 import net.minecraft.world.World;
 
 /**
@@ -59,7 +58,6 @@ public final class SeasonalOrbitalCalculator {
 
     public static boolean isEnabled(World world) {
         return world != null 
-            && ConfigLoader.temporalConfig != null 
             && SyncedConfig.getOptions().containsKey(SeasonalityOption.CHANGE_DAYLIGHT_WITH_SEASONS.getOptionName())
             && SyncedConfig.getBooleanValue(SeasonalityOption.CHANGE_DAYLIGHT_WITH_SEASONS)
             && TemporalConfig.isDimensionWhitelisted(world.provider.getDimension());
