@@ -117,4 +117,13 @@ public class BiomeClimateRegistry {
         BiomeProfile profile = registry.get(name);
         return profile != null && profile.disablesCropGrowth;
     }
+
+    public static boolean isSeasonalSnowDisabled(Biome biome) {
+        ResourceLocation name = biome.getRegistryName();
+        if(name == null) {
+            return false;
+        }
+        BiomeProfile profile = registry.get(name);
+        return profile != null && profile.disablesSeasonalSnow;
+    }
 }
