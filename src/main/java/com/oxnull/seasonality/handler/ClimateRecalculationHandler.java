@@ -20,9 +20,9 @@ import com.oxnull.seasonality.api.season.AnnualSeason;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
 import com.oxnull.seasonality.config.ClimateConfig;
+import com.oxnull.seasonality.config.TemporalConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.data.ChunkTimestampTracker;
-import com.oxnull.seasonality.init.ConfigLoader;
 import com.oxnull.seasonality.season.SeasonalityASMHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -167,7 +167,7 @@ public class ClimateRecalculationHandler {
 				BlockPos precipPos = chunk.getPrecipitationHeight(mutablePos);
 				BlockPos downPos = precipPos.down();
                 if(world.canBlockFreezeWater(downPos)) {
-                    if(!ConfigLoader.temporalConfig.generateIce) { 
+                    if(!TemporalConfig.weather.generateIce) { 
                         // It does nothing if it is turned off by default in winter
                     } else {
                         changed |= world.setBlockState(downPos, Blocks.ICE.getDefaultState(), 2);
@@ -175,7 +175,7 @@ public class ClimateRecalculationHandler {
                 }
 
                 if(world.canSnowAt(precipPos, true)) {
-                    if(!ConfigLoader.temporalConfig.disableSeasonalSnow && !BiomeClimateRegistry.isSeasonalSnowDisabled(biome)) {
+                    if(!TemporalConfig.weather.disableSeasonalSnow && !BiomeClimateRegistry.isSeasonalSnowDisabled(biome)) {
                         changed |= world.setBlockState(precipPos, Blocks.SNOW_LAYER.getDefaultState(), 2);
                     }
                 }
