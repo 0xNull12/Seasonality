@@ -48,6 +48,14 @@ public class SeasonalityASMHelper {
             return canSnowAtVanilla(world, pos, checkLight, biome);
         }
 
+        if(ConfigLoader.temporalConfig.disableSeasonalSnow) {
+            return canSnowAtVanilla(world, pos, checkLight, biome);
+        }
+
+        if(BiomeClimateRegistry.isSeasonalSnowDisabled(biome)) {
+            return canSnowAtVanilla(world, pos, checkLight, biome);
+        }
+
         boolean dimensionWhitelisted = TemporalConfig.isDimensionWhitelisted(world.provider.getDimension());
         float temperature = biome.getTemperature(pos);
         if(!useUnmodifiedTemperature && dimensionWhitelisted) {
