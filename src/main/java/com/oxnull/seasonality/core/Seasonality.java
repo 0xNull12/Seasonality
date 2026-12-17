@@ -28,6 +28,8 @@ import com.oxnull.seasonality.init.EventBusRegistrar;
 import com.oxnull.seasonality.init.ItemRegistry;
 import com.oxnull.seasonality.proxy.CommonProxy;
 import com.oxnull.seasonality.command.CommandSeasonDuration;
+import com.oxnull.seasonality.Tags;
+
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -36,10 +38,9 @@ import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import com.oxnull.seasonality.Tags;
-
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -71,6 +72,7 @@ public class Seasonality {
 
     @Mod.EventHandler
     public void construct(FMLConstructionEvent event){
+        SereneSeasonsAliasInstaller.install();
         if (event.getSide().isClient() && ClimateConfig.general.sereneseasonsclock) {
             RuntimeAssets.checkAssets();
         }
@@ -78,7 +80,6 @@ public class Seasonality {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-		SereneSeasonsAliasInstaller.install();
         configDirectory = new File(event.getModConfigurationDirectory(), MOD_ID);
         if (!configDirectory.exists()) configDirectory.mkdirs();
 
@@ -107,8 +108,11 @@ public class Seasonality {
 	public void postInit(FMLPostInitializationEvent event) {
 		proxy.registerPostEventListeners();
 		EventBusRegistrar.registerPostInitHandlers();
-
-		CropFertilityCache.init();
+        try {
+            CropFertilityCache.init();
+        } catch(Exception e) {
+            Seasonality.LOGGER.error("Failed to initialize CropFertilityCache", e);
+        }
 
 		// Compatibility with mods that modify the Serene Seasons configuration to add their own crops
 		try {
@@ -156,8 +160,8 @@ public class Seasonality {
 				
 				System.out.println("[Seasonality-compat] The configuration files for mods that depend on Serene Seasons have been updated");
 			}
-		} catch (Exception e) {
-			System.err.println("[Seasonality-compat] Error merging agricultural compatibility: " + e.getMessage());
+		} catch (Throwable e) {
+			Seasonality.LOGGER.warn("Error merging agricultural compatibility: " + e.getMessage());
 			e.printStackTrace();
 		}
 	}
