@@ -26,6 +26,7 @@ import com.oxnull.seasonality.season.TemporalCalendar;
 import com.oxnull.seasonality.tileentity.TileEntityTemporalSensor;
 import com.oxnull.seasonality.api.season.ITemporalState;
 import com.oxnull.seasonality.season.ScheduledCalendar;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.SoundType;
@@ -53,9 +54,7 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
 	public static final boolean DEBUG_SENSORS = false;
     public static final PropertyInteger POWER = PropertyInteger.create("power", 0, 15);
     public static final AxisAlignedBB BOUNDING_BOX = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.375D, 1.0D);
-
     private final SeasonalDetectorType detectorType;
-
     public BlockTemporalSensor(SeasonalDetectorType type) {
         super(Material.WOOD);
         this.detectorType = type;
@@ -116,7 +115,7 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
 
         int endTicks = startTicks + seasonDuration;
         int currentTicks = state.getCycleTicks();
-        if(seasonDuration > 0 && currentTicks >= startTicks && currentTicks <= endTicks) {
+        if(seasonDuration > 0 && currentTicks >= startTicks && currentTicks < endTicks) {
             float delta = (float) (currentTicks - startTicks) / (float) seasonDuration;
             power = (int) Math.min(delta * 15.0F + 1.0F, 15.0F);
         }
@@ -128,15 +127,18 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
 
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-        if (world.isRemote) return true;
-        if (!player.isAllowEdit()) return super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
+        if(world.isRemote) {
+            return true;
+        }
+        if(player.isAllowEdit()) {
+            return super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
+        }
 
         SeasonalDetectorType currentType = getTypeOfBlockAt(world, pos);
         SeasonalDetectorType[] types = SeasonalDetectorType.values();
         SeasonalDetectorType nextType = types[(currentType.ordinal() + 1) % types.length];
-
         Block nextBlock = getBlockForType(nextType);
-        if (nextBlock == null) {
+        if(nextBlock == null) {
             if(DEBUG_SENSORS) {
 				Seasonality.LOGGER.error("Cannot switch sensor at {}: block for {} is null", pos, nextType);
 			}
@@ -144,12 +146,8 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
         }
 
         int power = state.getValue(POWER);
-
-        world.removeTileEntity(pos);
-
         world.setBlockState(pos, nextBlock.getDefaultState().withProperty(POWER, power), 2);
-
-        if (nextBlock instanceof BlockTemporalSensor) {
+        if(nextBlock instanceof BlockTemporalSensor) {
             ((BlockTemporalSensor) nextBlock).updatePower(world, pos);
         }
 
@@ -194,10 +192,25 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
         return Item.getItemFromBlock(SeasonalityBlocks.SEASON_SENSOR_SPRING);
     }
 
-    @Override public boolean isFullCube(IBlockState state) { return false; }
-    @Override public boolean isOpaqueCube(IBlockState state) { return false; }
-    @Override public EnumBlockRenderType getRenderType(IBlockState state) { return EnumBlockRenderType.MODEL; }
-    @Override public boolean canProvidePower(IBlockState state) { return true; }
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public EnumBlockRenderType getRenderType(IBlockState state) {
+        return EnumBlockRenderType.MODEL;
+    }
+
+    @Override
+    public boolean canProvidePower(IBlockState state) {
+        return true;
+    }
 
     @Override
     public TileEntity createNewTileEntity(World world, int meta) {
@@ -222,7 +235,14 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
     public enum SeasonalDetectorType implements IStringSerializable {
         SPRING, SUMMER, AUTUMN, WINTER;
 
-        @Override public String getName() { return this.name().toLowerCase(); }
-        @Override public String toString() { return this.getName(); }
+        @Override
+        public String getName() {
+            return this.name().toLowerCase();
+        }
+
+        @Override
+        public String toString() {
+            return this.getName();
+        }
     }
 }
