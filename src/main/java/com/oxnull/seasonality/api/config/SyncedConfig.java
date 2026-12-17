@@ -17,8 +17,9 @@
 package com.oxnull.seasonality.api.config;
 
 import com.oxnull.seasonality.core.Seasonality;
-import java.util.HashMap;
+
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages configuration options that need to be synchronized 
@@ -27,7 +28,7 @@ import java.util.Map;
 public class SyncedConfig {
 
     // Private map to encapsulate the state and prevent external tampering
-    private static final Map<String, SyncedConfigEntry> OPTIONS_TO_SYNC = new HashMap<>();
+    private static final Map<String, SyncedConfigEntry> OPTIONS_TO_SYNC = new ConcurrentHashMap<>();
 
     /**
      * Registers a new synced option with its default value
@@ -82,7 +83,7 @@ public class SyncedConfig {
      * Internal class to hold the current and default values of a config entry
      */
     public static class SyncedConfigEntry {
-        public String value;
+        public volatile String value;
         public final String defaultValue;
 
         public SyncedConfigEntry(String defaultValue) {
