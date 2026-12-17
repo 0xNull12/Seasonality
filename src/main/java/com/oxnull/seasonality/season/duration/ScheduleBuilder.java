@@ -66,6 +66,17 @@ public final class ScheduleBuilder {
                 break;
             }
         }
+
+        for(int i = 0; i < out.length; i++) {
+            if(out[i] <= 0) {
+                out[0] = 1;
+            }
+        }
+        if(Arrays.stream(out).allMatch(v -> v == 1)) {
+            int uniform = (int) Math.min(Integer.MAX_VALUE, 8L * day);
+            Arrays.fill(out, Math.max(1, uniform));
+        }
+        
         return AnnualSchedule.of(out);
     }
 
