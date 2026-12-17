@@ -3,6 +3,7 @@ package com.oxnull.seasonality.config;
 import com.oxnull.seasonality.api.config.SeasonalityOption;
 import com.oxnull.seasonality.api.config.SyncedConfig;
 import com.oxnull.seasonality.core.Seasonality;
+
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
