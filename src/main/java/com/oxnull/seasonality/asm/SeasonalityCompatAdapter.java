@@ -21,22 +21,28 @@ import com.oxnull.seasonality.api.config.SyncedConfig;
 import com.oxnull.seasonality.api.season.AnnualSeason;
 import com.oxnull.seasonality.api.season.ITemporalState;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
+import com.oxnull.seasonality.season.SeasonalityASMHelper;
+
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
 
 import java.lang.reflect.Field;
-import java.util.HashMap;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Join Serene Seasons API calls to Seasonality API
  */
 public class SeasonalityCompatAdapter {
-	private static Object cachedProxy;
-    private static World cachedWorld;
-    private static int cachedTicks = -1;
+	private static volatile Object cachedProxy;
+    private static volatile World cachedWorld;
+    private static volatile int cachedTicks = -1;
     
     // Ordinal mapping cache -> generated enum
-    private static final Map<String, Object> enumCache = new HashMap<>();
+    private static final Map<String, Object> enumCache = new ConcurrentHashMap<>();
 
     /**
      * Gets a constant from a dynamically generated enum
@@ -81,26 +87,38 @@ public class SeasonalityCompatAdapter {
         }
     }
     
-    private static class SeasonStateHandler implements java.lang.reflect.InvocationHandler {
+    private static class SeasonStateHandler implements InvocationHandler {
         private final ITemporalState state;
         SeasonStateHandler(ITemporalState state) { this.state = state; }
-
         @Override
-        public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
-            switch (method.getName()) {
-                case "getDayDuration":        return state.getDayDuration();
-                case "getSubSeasonDuration":  return state.getSubPhaseDuration();
-                case "getSeasonDuration":     return state.getSeasonDuration();
-                case "getCycleDuration":      return state.getCycleDuration();
-                case "getSeasonCycleTicks":   return state.getCycleTicks();
-                case "getDay":                return state.getDay();
-                case "getSubSeason":          return enumInstance("sereneseasons.api.season.Season$SubSeason", state.getSubPhase().name());
-                case "getSeason":             return enumInstance("sereneseasons.api.season.Season", state.getAnnualSeason().name());
-                case "getTropicalSeason":     return enumInstance("sereneseasons.api.season.Season$TropicalSeason", state.getTropicalCycle().name());
-                case "toString":              return "SeasonalityCompatState";
-                case "hashCode":              return System.identityHashCode(proxy);
-                case "equals":                return proxy == args[0];
-                default:                      return null;
+        public Object invoke(Object proxy, Method method, Object[] args) {
+            switch(method.getName()) {
+                case "getDayDuration":
+                    return state.getDayDuration();
+                case "getSubSeasonDuration":
+                    return state.getSubPhaseDuration();
+                case "getSeasonDuration":
+                    return state.getSeasonDuration();
+                case "getCycleDuration":
+                    return state.getCycleDuration();
+                case "getSeasonCycleTicks":
+                    return state.getCycleTicks();
+                case "getDay":
+                    return state.getDay();
+                case "getSubSeason":
+                    return enumInstance("sereneseasons.api.season.Season$SubSeason", state.getSubPhase().name());
+                case "getSeason":
+                    return enumInstance("sereneseasons.api.season.Season", state.getAnnualSeason().name());
+                case "getTropicalSeason":
+                    return enumInstance("sereneseasons.api.season.Season$TropicalSeason", state.getTropicalCycle().name());
+                case "toString":
+                    return "SeasonalityCompatState";
+                case "hashCode":
+                    return System.identityHashCode(proxy);
+                case "equals":
+                    return proxy == args[0];
+                default:
+                    return null;
             }
         }
     }
@@ -134,19 +152,25 @@ public class SeasonalityCompatAdapter {
     public static int colorInt(Object e, String m) {
         String n = ((Enum<?>) e).name();
         AnnualSeason.SubPhase p = phaseOrNull(n);
-        if (p != null) {
-            switch (m) {
-                case "getGrassOverlay":   return p.getGrassOverlay();
-                case "getFoliageOverlay": return p.getFoliageOverlay();
-                case "getBirchColor":     return p.getBirchColor();
+        if(p != null) {
+            switch(m) {
+                case "getGrassOverlay":
+                    return p.getGrassOverlay();
+                case "getFoliageOverlay":
+                    return p.getFoliageOverlay();
+                case "getBirchColor":
+                    return p.getBirchColor();
             }
         } else {
             AnnualSeason.TropicalCycle c = cycleOrNull(n);
-            if (c != null) {
-                switch (m) {
-                    case "getGrassOverlay":   return c.getGrassOverlay();
-                    case "getFoliageOverlay": return c.getFoliageOverlay();
-                    case "getBirchColor":     return c.getBirchColor();
+            if(c != null) {
+                switch(m) {
+                    case "getGrassOverlay":
+                        return c.getGrassOverlay();
+                    case "getFoliageOverlay":
+                        return c.getFoliageOverlay();
+                    case "getBirchColor":
+                        return c.getBirchColor();
                 }
             }
         }
@@ -156,17 +180,21 @@ public class SeasonalityCompatAdapter {
     public static float colorFloat(Object e, String m) {
         String n = ((Enum<?>) e).name();
         AnnualSeason.SubPhase p = phaseOrNull(n);
-        if (p != null) {
-            switch (m) {
-                case "getGrassSaturationMultiplier":   return p.getGrassSaturationMultiplier();
-                case "getFoliageSaturationMultiplier": return p.getFoliageSaturationMultiplier();
+        if(p != null) {
+            switch(m) {
+                case "getGrassSaturationMultiplier":
+                    return p.getGrassSaturationMultiplier();
+                case "getFoliageSaturationMultiplier":
+                    return p.getFoliageSaturationMultiplier();
             }
         } else {
             AnnualSeason.TropicalCycle c = cycleOrNull(n);
-            if (c != null) {
-                switch (m) {
-                    case "getGrassSaturationMultiplier":   return c.getGrassSaturationMultiplier();
-                    case "getFoliageSaturationMultiplier": return c.getFoliageSaturationMultiplier();
+            if(c != null) {
+                switch(m) {
+                    case "getGrassSaturationMultiplier":
+                        return c.getGrassSaturationMultiplier();
+                    case "getFoliageSaturationMultiplier":
+                        return c.getFoliageSaturationMultiplier();
                 }
             }
         }
@@ -174,10 +202,19 @@ public class SeasonalityCompatAdapter {
     }
 
     private static AnnualSeason.SubPhase phaseOrNull(String n) {
-        try { return AnnualSeason.SubPhase.valueOf(n); } catch (IllegalArgumentException e) { return null; }
+        try {
+            return AnnualSeason.SubPhase.valueOf(n);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
+
     private static AnnualSeason.TropicalCycle cycleOrNull(String n) {
-        try { return AnnualSeason.TropicalCycle.valueOf(n); } catch (IllegalArgumentException e) { return null; }
+        try {
+            return AnnualSeason.TropicalCycle.valueOf(n);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**
@@ -210,7 +247,7 @@ public class SeasonalityCompatAdapter {
      */
     private static Object getGeneratedEnumInstance(String className, String fieldName) {
         String key = className + "." + fieldName;
-        if (enumCache.containsKey(key)) {
+        if(enumCache.containsKey(key)) {
             return enumCache.get(key);
         }
         try {
@@ -223,73 +260,23 @@ public class SeasonalityCompatAdapter {
             return null;
         }
     }
-
-    /**
-     * Adapter that implements ISeasonState by delegating to ITemporalState
-     */
-    private static class SeasonStateAdapter {
-        private final ITemporalState delegate;
-        SeasonStateAdapter(ITemporalState delegate) {
-            this.delegate = delegate;
-        }
-
-        public int getDayDuration() { return delegate.getDayDuration(); }
-        public int getSubSeasonDuration() { return delegate.getSubPhaseDuration(); }
-        public int getSeasonDuration() { return delegate.getSeasonDuration(); }
-        public int getCycleDuration() { return delegate.getCycleDuration(); }
-        public int getSeasonCycleTicks() { return delegate.getCycleTicks(); }
-        public int getDay() { return delegate.getDay(); }
-
-        public Object getSubSeason() {
-            return getGeneratedEnumInstance(
-                "sereneseasons.api.season.Season$SubSeason",
-                delegate.getSubPhase().name()
-            );
-        }
-
-        public Object getSeason() {
-            return getGeneratedEnumInstance(
-                "sereneseasons.api.season.Season",
-                delegate.getAnnualSeason().name()
-            );
-        }
-
-        public Object getTropicalSeason() {
-            return getGeneratedEnumInstance(
-                "sereneseasons.api.season.Season$TropicalSeason",
-                delegate.getTropicalCycle().name()
-            );
-        }
-    }
     
     /**
-     * Called by SeasonASMHelper.getFloatTemperature(World, Biome, BlockPos)
+     * Called by <code>SeasonASMHelper.getFloatTemperature(World, Biome, BlockPos)<code>
      */
     public static float getFloatTemperature(World world, Object biome, Object pos) {
-        float temp = com.oxnull.seasonality.season.SeasonalityASMHelper.getFloatTemperature(
-            world,
-            (net.minecraft.world.biome.Biome) biome,
-            (net.minecraft.util.math.BlockPos) pos
-        );
-        com.oxnull.seasonality.core.Seasonality.LOGGER.info(
-            "[Seasonailty-compat] getFloatTemperature(World) -> {}", temp);
+        float temp = SeasonalityASMHelper.getFloatTemperature(world, (Biome) biome, (BlockPos) pos);
         return temp;
     }
 
     public static float getFloatTemperatureFromSubSeason(Object subSeason, Object biome, Object pos) {
         String subSeasonName = ((Enum<?>) subSeason).name();
-        com.oxnull.seasonality.core.Seasonality.LOGGER.info(
-            "[Seasonailty-compat] getFloatTemperature(SubSeason={}) ", subSeasonName);
         try {
-            com.oxnull.seasonality.api.season.AnnualSeason.SubPhase phase =
-                com.oxnull.seasonality.api.season.AnnualSeason.SubPhase.valueOf(subSeasonName);
-            return com.oxnull.seasonality.season.SeasonalityASMHelper.getFloatTemperature(
-                phase,
-                (net.minecraft.world.biome.Biome) biome,
-                (net.minecraft.util.math.BlockPos) pos
+            AnnualSeason.SubPhase phase = AnnualSeason.SubPhase.valueOf(subSeasonName);
+            return SeasonalityASMHelper.getFloatTemperature(phase, (Biome) biome, (BlockPos) pos
             );
         } catch (IllegalArgumentException e) {
-            net.minecraft.world.biome.Biome b = (net.minecraft.world.biome.Biome) biome;
+            Biome b = (Biome) biome;
             return b.getDefaultTemperature();
         }
     }
