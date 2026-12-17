@@ -130,7 +130,7 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
         if(world.isRemote) {
             return true;
         }
-        if(player.isAllowEdit()) {
+        if(!player.isAllowEdit()) {
             return super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
         }
 
@@ -146,7 +146,8 @@ public class BlockTemporalSensor extends BlockContainer implements ISeasonalityB
         }
 
         int power = state.getValue(POWER);
-        world.setBlockState(pos, nextBlock.getDefaultState().withProperty(POWER, power), 2);
+        world.removeTileEntity(pos);
+        world.setBlockState(pos, nextBlock.getDefaultState().withProperty(POWER, power), 3);
         if(nextBlock instanceof BlockTemporalSensor) {
             ((BlockTemporalSensor) nextBlock).updatePower(world, pos);
         }
