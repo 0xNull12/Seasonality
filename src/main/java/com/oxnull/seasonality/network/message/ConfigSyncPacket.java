@@ -17,14 +17,17 @@
 package com.oxnull.seasonality.network.message;
 
 import com.oxnull.seasonality.api.config.SyncedConfig;
+import com.oxnull.seasonality.config.TemporalConfig;
 import com.oxnull.seasonality.core.Seasonality;
-import io.netty.buffer.ByteBuf;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.relauncher.Side;
+
+import io.netty.buffer.ByteBuf;
 
 public class ConfigSyncPacket implements IMessage, IMessageHandler<ConfigSyncPacket, IMessage> {
     public NBTTagCompound nbtOptions;
@@ -56,6 +59,7 @@ public class ConfigSyncPacket implements IMessage, IMessageHandler<ConfigSyncPac
                 }
                 entry.value = message.nbtOptions.getString(key);
             }
+            TemporalConfig.bake();
             Seasonality.LOGGER.info("Seasonality configuration synchronized with server");
         }
         return null;
