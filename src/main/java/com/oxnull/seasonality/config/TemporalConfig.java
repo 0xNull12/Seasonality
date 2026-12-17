@@ -49,8 +49,10 @@ public class TemporalConfig {
 
     @Config.Name("Season Duration Settings")
     public static DurationCategory durations = new DurationCategory();
-
+	
+	@Config.Ignore
     public static volatile Set<Integer> whitelistedDimensionsCache = Collections.singleton(0);
+    
     private static volatile DurationSettings defaultDuration = new DurationSettings();
 
     public static class TimeSettings {
@@ -176,15 +178,15 @@ public class TemporalConfig {
 
         Set<Integer> newCache = new HashSet<>();
         for(String dimStr : dimensions.whitelistedDimensions) {
-            if(newCache.isEmpty()) {
-                Seasonality.LOGGER.warn("No valid dimensions in whitelist, defaulting to overworld (0)");
-                newCache.add(0);
-            }
             try {
                 newCache.add(Integer.parseInt(dimStr.trim()));
             } catch (NumberFormatException e) {
                 Seasonality.LOGGER.warn("Invalid dimension ID in the configuration: '{}'", dimStr);
             }
+        }
+        if(newCache.isEmpty()) {
+                Seasonality.LOGGER.warn("No valid dimensions in whitelist, defaulting to overworld (0)");
+                newCache.add(0);
         }
         whitelistedDimensionsCache = Collections.unmodifiableSet(newCache);
 
