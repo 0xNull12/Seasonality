@@ -21,13 +21,41 @@ package com.oxnull.seasonality.api.config;
  * that are synchronized between server and client
  */
 public enum SeasonalityOption implements ISyncedOption {
-    
+    // Time Settings
     DAY_DURATION("Day Duration"),
     SUB_SEASON_DURATION("Sub Season Duration"),
     STARTING_SUB_SEASON("Starting Sub Season"),
     PROGRESS_SEASON_WHILE_OFFLINE("Progress Season While Offline"),
     ADVANCE_SEASON_WHILE_SLEEPING("Skip time with Sleeping"),
-    CHANGE_DAYLIGHT_WITH_SEASONS("Change Daylight with Seasons");
+    CHANGE_DAYLIGHT_WITH_SEASONS("Change Daylight with Seasons"),
+
+    // Weather Settings
+    GENERATE_SNOW("Generate Snow"),
+    GENERATE_ICE("Generate Ice"),
+    CHANGE_WEATHER_FREQUENCY("Change Weather Frequency"),
+    DISABLE_SEASONAL_SNOW("Disable Seasonal Snow"),
+
+    // Aesthetic Settings
+    CHANGE_GRASS_COLOUR("Change Grass Colour"),
+    CHANGE_FOLIAGE_COLOUR("Change Foliage Colour"),
+    CHANGE_BIRCH_COLOUR("Change Birch Colour"),
+
+    // Duration Settings
+    DURATION_MODE("Duration Mode"),
+    YEAR_LENGTH_DAYS("Year Length Days"),
+    USE_SEASON_WEIGHTS("Use Season Weights"),
+    SEASON_DAYS("Season Days"),
+    SUB_PHASE_DAYS("Sub Phase Days"),
+    RANDOM_MIN_DAYS("Random Min Days"),
+    RANDOM_MAX_DAYS("Random Max Days"),
+
+    // Weather2 Settings
+    WEATHER2_ENABLE("Weather2 Compatibility"),
+    WEATHER2_WIND_MULT("Seasonal Wind Multiplier"),
+    WEATHER2_STORM_FREQ("Seasonal Storm Frequency"),
+
+    // WHITELISTED
+    WHITELISTED_DIMENSIONS("Whitelisted Dimensions");
     
     private final String optionName;
 
