@@ -1,5 +1,7 @@
 package com.oxnull.seasonality.config;
 
+import com.oxnull.seasonality.api.config.SeasonalityOption;
+import com.oxnull.seasonality.api.config.SyncedConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
@@ -66,5 +68,12 @@ public class Weather2Config {
 
         @Config.Comment("Master toggle for seasonal wind modification.")
         public boolean enableSeasonalWind = true;
+    }
+
+    public static void bake() {
+        boolean anyEnabled = storms.enableSeasonalWind || storms.enableSeasonalStorms;
+        SyncedConfig.addOption(SeasonalityOption.WEATHER2_ENABLE, String.valueOf(anyEnabled));
+        SyncedConfig.addOption(SeasonalityOption.WEATHER2_WIND_MULT, String.valueOf(wind.defaultMultiplier));
+        SyncedConfig.addOption(SeasonalityOption.WEATHER2_STORM_FREQ, String.valueOf(storms.summerMultiplier));
     }
 }
