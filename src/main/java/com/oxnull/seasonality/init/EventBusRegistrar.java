@@ -74,9 +74,9 @@ public class EventBusRegistrar {
     @SideOnly(Side.CLIENT)
     private static volatile ISeasonalPalette cachedTropicalPalette;
     @SideOnly(Side.CLIENT)
-    private static volatile int cachedTropicalTick = -1;
+    private static volatile int cachedTropicalTick;
     @SideOnly(Side.CLIENT)
-    private static volatile int cachedTropicalDim = Integer.MIN_VALUE;
+    private static volatile int cachedTropicalDim;
 
     @SideOnly(Side.CLIENT)
     private static ISeasonalPalette getOptimizedPalette(int dimension) {
@@ -90,6 +90,7 @@ public class EventBusRegistrar {
         return cachedPalette;
     }
 
+    @SideOnly(Side.CLIENT)
     public static ISeasonalPalette getTropicalPalette(int dimension) {
         int currentTick = TemporalManager.clientCycleTicks.getOrDefault(dimension, 0);
         if(currentTick != cachedTropicalTick || dimension != cachedTropicalDim) {
@@ -104,17 +105,10 @@ public class EventBusRegistrar {
     private static void registerSeasonColourHandlers() {
         cachedTick = -1;
         cachedDim = Integer.MIN_VALUE;
+        cachedTropicalTick = -1;
+        cachedTropicalDim = Integer.MIN_VALUE;
         originalGrassResolver = BiomeColorHelper.GRASS_COLOR;
         originalFoliageResolver = BiomeColorHelper.FOLIAGE_COLOR;
-
-        BiomeColorHelper.GRASS_COLOR = (biome, pos) -> {
-            int dim = Minecraft.getMinecraft().player != null ? Minecraft.getMinecraft().player.dimension : 0;
-            ISeasonalPalette palette = BiomeClimateRegistry.usesTropicalCycle(biome)
-                    ? new TemporalCalendar(TemporalManager.clientCycleTicks.getOrDefault(dim, 0)).getTropicalCycle()
-                    : getOptimizedPalette(dim);
-
-            return SeasonalColorUtil.applySeasonalGrassColouring(palette, biome, originalGrassResolver.getColorAtPos(biome, pos));
-        };
 
         BiomeColorHelper.GRASS_COLOR = (biome, pos) -> {
             int dim = Minecraft.getMinecraft().player != null ? Minecraft.getMinecraft().player.dimension : 0;
