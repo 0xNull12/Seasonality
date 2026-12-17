@@ -17,20 +17,23 @@
 package com.oxnull.seasonality.network.message;
 
 import com.oxnull.seasonality.handler.season.TemporalManager;
-import io.netty.buffer.ByteBuf;
+
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.relauncher.Side;
 
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import io.netty.buffer.ByteBuf;
+
 public class CycleSyncPacket implements IMessage, IMessageHandler<CycleSyncPacket, IMessage> {
     public int dimension;
     public int seasonCycleTicks;
     public int[] phaseTicks = new int[0];
-
+    private static final Queue<Runnable> PENDING = new ConcurrentLinkedQueue<>();
     public CycleSyncPacket() {}
-
     public CycleSyncPacket(int dimension, int seasonCycleTicks, int[] phaseTicks) {
         this.dimension = dimension;
         this.seasonCycleTicks = seasonCycleTicks;
@@ -61,12 +64,28 @@ public class CycleSyncPacket implements IMessage, IMessageHandler<CycleSyncPacke
     @Override
     public IMessage onMessage(CycleSyncPacket message, MessageContext ctx) {
         if(ctx.side == Side.CLIENT) {
-            if(Minecraft.getMinecraft().player == null) {
-                return null;
-            }
-            TemporalManager.clientCycleTicks.put(message.dimension, message.seasonCycleTicks);
-            TemporalManager.applyClientSchedule(message.dimension, message.phaseTicks);
+            Minecraft.getMinecraft().addScheduledTask(() -> {
+                if(Minecraft.getMinecraft().player != null) {
+                    apply(message);
+                } else {
+                    PENDING.add(() -> apply(message));
+                }
+            });
         }
         return null;
+    }
+
+    private static void apply(CycleSyncPacket message) {
+        TemporalManager.clientCycleTicks.put(message.dimension, message.seasonCycleTicks);
+        TemporalManager.applyClientSchedule(message.dimension, message.phaseTicks);
+    }
+
+    public static void flushPendingSyncs() {
+        if(Minecraft.getMinecraft().player != null) {
+            Runnable r;
+            while((r = PENDING.poll()) != null) {
+                r.run();
+            }
+        }
     }
 }
