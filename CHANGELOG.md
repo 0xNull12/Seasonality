@@ -5,10 +5,8 @@ My list of goals is located in todo.md
 
 ## [Unreleased]
 
-## [0.1.4-beta] - 14/12/2026
+## [0.1.4-beta] - 17/12/2026
 > Due to issues with the project, I wasn't able to document all the changes sorry :(
-
-I'm testing it; I'm not releasing it right away, even though there's a crash report on the server side, because of the problems I had with Git and the fact that I haven't touched the project in almost two months, and I don't know what I did with most of it
 
 ### Added
 - 2 settings have been added: `disablesSeasonalSnow` (by biome) and `disableSeasonalSnow` (global) to disable snow:
@@ -29,8 +27,8 @@ I'm testing it; I'm not releasing it right away, even though there's a crash rep
 - Improvements to `isDimensionWhitelisted` and `getDefaultDurationSettings`
 
 ### Changed
-- `seasonality_weather2` config category renamed to `Weather2RemasteredCompat`
-- `seasonality_climate` config category renamed to `Climate`
+- `seasonality_weather2` config category renamed to `Seasonality/Weather2`
+- `seasonality_climate` config category renamed to `Seasonality/Climate`
 - `ItemTemporalChronometer` renamed to `ItemCalendar` for better logic
 - Migrated from the old system to the `Config` notation
 - `ConfigLoader` replaced with `TemporalConfig` throughout the codebase
