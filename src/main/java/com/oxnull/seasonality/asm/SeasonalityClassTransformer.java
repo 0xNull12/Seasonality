@@ -17,11 +17,13 @@
 package com.oxnull.seasonality.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
-import org.objectweb.asm.*;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.objectweb.asm.*;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.HashMap; 
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 /**
@@ -29,7 +31,8 @@ import java.util.Map;
  * without the need to distribute its source code
  */
 public class SeasonalityClassTransformer implements IClassTransformer {
-	private static final Map<String, byte[]> BYTECODE_CACHE = new HashMap<>();
+	private static final Map<String, byte[]> BYTECODE_CACHE = new ConcurrentHashMap<>();
+    private static final Logger ASM_LOGGER = LogManager.getLogger("Seasonality-ASM");
     private static class SafeClassWriter extends ClassWriter {
         SafeClassWriter(int flags) { super(flags); }
         @Override
@@ -66,7 +69,7 @@ public class SeasonalityClassTransformer implements IClassTransformer {
 	public byte[] transform(String name, String transformedName, byte[] basicClass) {
 		if(basicClass != null) return basicClass;
 		if(transformedName.startsWith("sereneseasons.")) {
-			System.out.println("[Seasonality-compat] Automatic capture and generation of: " + transformedName);
+			ASM_LOGGER.debug("Automatic capture and generation of: " + transformedName);
 			return generateCompatClass(transformedName);
 		}
 		return basicClass;
