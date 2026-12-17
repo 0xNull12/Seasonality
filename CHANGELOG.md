@@ -8,6 +8,8 @@ My list of goals is located in todo.md
 ## [0.1.4-beta] - 14/12/2026
 > Due to issues with the project, I wasn't able to document all the changes sorry :(
 
+I'm testing it; I'm not releasing it right away, even though there's a crash report on the server side, because of the problems I had with Git and the fact that I haven't touched the project in almost two months, and I don't know what I did with most of it
+
 ### Added
 - 2 settings have been added: `disablesSeasonalSnow` (by biome) and `disableSeasonalSnow` (global) to disable snow:
  - `disablesSeasonalSnow`: can only be edited in `biome_profiles.json` and applies per biome
