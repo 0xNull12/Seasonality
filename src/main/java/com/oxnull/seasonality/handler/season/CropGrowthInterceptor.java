@@ -20,6 +20,7 @@ import com.oxnull.seasonality.api.SeasonalityBlocks;
 import com.oxnull.seasonality.config.AgriculturalConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.init.CropFertilityCache;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockGrass;
 import net.minecraft.block.BlockReed;
@@ -82,14 +83,13 @@ public class CropGrowthInterceptor {
         int maxHeight = AgriculturalConfig.general.greenhouseGlassMaxHeight;
         int radius = AgriculturalConfig.general.greenhouseGlassRadius;
         if(!hasRootGlass(world, cropPos, maxHeight)) return false;
-        return hasWallGlass(world, cropPos, -1, 0, maxHeight, radius)
-            && hasWallGlass(world, cropPos, 1, 0, maxHeight, radius)
+        return hasWallGlass(world, cropPos, -1, 0, maxHeight, radius) && hasWallGlass(world, cropPos, 1, 0, maxHeight, radius)
             && hasWallGlass(world, cropPos, 0, 1, maxHeight, radius)
             && hasWallGlass(world, cropPos, 0, -1, maxHeight, radius);
     }
 
     private boolean hasRootGlass(World world, BlockPos cropPos, int maxHeight) {
-        for(int y = cropPos.getY() + 1; y <= Math.min(cropPos.getY() + 32, 255); y++) {
+        for(int y = cropPos.getY() + 1; y <= Math.min(cropPos.getY() + AgriculturalConfig.general.greenhouseGlassMaxHeight, 255); y++) {
             BlockPos p = new BlockPos(cropPos.getX(), y, cropPos.getZ());
             IBlockState s = world.getBlockState(p);
             if(s.getBlock().isAir(s, world, p)) continue;
@@ -103,9 +103,11 @@ public class CropGrowthInterceptor {
         for(int d = 1; d <= radius; d++) {
             int x = cropPos.getX() + dx * d;
             int z = cropPos.getZ() + dz * d;
-            for(int y = cropPos.getY(); y <= cropPos.getY() + 16; y++) {
+            for(int y = cropPos.getY(); y <= Math.min(cropPos.getY() + maxHeight, 255); y++) {
                 pos.setPos(x, y, z);
-                if(isGreenhouseGlass(world.getBlockState(pos).getBlock())) return true;
+                if(isGreenhouseGlass(world.getBlockState(pos).getBlock())) {
+                    return true;
+                }
             }
         }
         return false;
