@@ -3,24 +3,69 @@ I'll use this to keep a brief record of my updates these aren't final changes.
 
 My list of goals is located in todo.md
 
+## [Unreleased]
+
 ## [0.1.4-beta] - 14/12/2026
 > Due to issues with the project, I wasn't able to document all the changes sorry :(
 
->
-
 ### Added
-- 2 settings have been added: `disablesSeasonalSnow` (by biome) and `disableSeasonalSnow` (global) to disable snow <br>
- `disablesSeasonalSnow`: can only be edited in `biome_profiles.json` and applies per biome <br>
- `disableSeasonalSnow`: completely disables snow globally, regardless of whether you have configured `disablesSeasonalSnow`
+- 2 settings have been added: `disablesSeasonalSnow` (by biome) and `disableSeasonalSnow` (global) to disable snow:
+ - `disablesSeasonalSnow`: can only be edited in `biome_profiles.json` and applies per biome
+ - `disableSeasonalSnow`: completely disables snow globally, regardless of whether you have configured `disablesSeasonalSnow`
 - An option has been added to the `sereneseasonsclock` configuration. This is in case you want to revert to the Serene Seasons seasonal clock by default, but it requires restarting the game
+- Calendar has been added to the API (`SeasonalityItems`)
+- `isSeasonalSnowDisabled` method to check per-biome snow disabling
+- Backward compatibility with the old JSON format for `disablesSeasonalSnow`
+- `Weather2Config.bake()` to refresh Weather2 compatibility settings on config change
+- Almost all existing settings are now synced, not just time settings
+- `broadcastConfigToClients` method to notify connected players of configuration changes
+- `getTropicalPalette` method for the tropical palette cache
+- `getCalendar()` method to cache `TemporalCalendar` instances, plus `cachedCalendar` and `cachedCalendarTicks` fields
+- `apply` and `flushPendingSyncs` methods to handle client sync packets reliably
+- `ASM_LOGGER` for logging in `SeasonalityClassTransformer`
+- `parseCsv`, `arrayToString`, and `newCache.isEmpty()` check for config parsing robustness
+- Improvements to `isDimensionWhitelisted` and `getDefaultDurationSettings`
+
+### Changed
+- `seasonality_weather2` config category renamed to `Weather2RemasteredCompat`
+- `seasonality_climate` config category renamed to `Climate`
+- `ItemTemporalChronometer` renamed to `ItemCalendar` for better logic
+- Migrated from the old system to the `Config` notation
+- `ConfigLoader` replaced with `TemporalConfig` throughout the codebase
+- Long fully-qualified names shortened (e.g. `com.oxnull.seasonality.compat.weather2.Weather2Compat.isLoaded()` → `Weather2Compat.isLoaded()`)
+- `SeasonalOrbitalCalculator` now uses configurable `dayDuration` instead of a hardcoded value
+- `SereneSeasonsAliasInstaller.install()` moved from `preInit` to `construct` for earlier registration
+- `ClimateRecalculationHandler.processChunk` now pre-filters warm biomes to skip unnecessary block checks
+- `enumCache` changed from `HashMap` to `ConcurrentHashMap`
+- `BYTECODE_CACHE` changed from `HashMap` to `ConcurrentHashMap`
+- `SyncedConfigEntry.value` marked as `volatile`
+- Client cache fields marked as `volatile` (`TemporalManager`, `EventBusRegistrar`, `SeasonalityCompatAdapter`)
+- `onClientTick` simplified to remove a redundant reset
+- `getServerTemporalState` now uses the cached calendar
+- `Gradle` updated from `9.9.1` to `9.9.4`; `CoroUtils` dependency now via `curse.maven` instead of local files
 
 ### Fixed
-- Fixed a bug where `timeToRecalculateSnow` didn’t actually do anything; it now functions as intended
-- Fixed a [server-side crash](https://github.com/0xNull12/Seasonality/issues/1)
+- Fixed a bug where `timeToRecalculateSnow` didn't actually do anything; it now functions as intended
+- Fixed a [server-side crash](https://github.com/0xNull12/Seasonality/issues/1) reported by user `seedling`
+- Fixed a bug where chunks would reload every 10 seconds regardless of `timeToRecalculateSnow` configuration
+- Fixed `ItemCalendar` phase property returning invalid values in whitelisted dimensions
+- Fixed `hasWallGlass` using hardcoded height instead of `greenhouseGlassMaxHeight`
+- Fixed `CycleSyncPacket` discarding packets when `player` was `null`, leaving new players desynchronized until relog
+- Fixed thread-safety in `recalculationQueue` using `ConcurrentLinkedQueue`
+- Fixed color cache fields not marked as `volatile`
+- Fixed `getOptimizedPalette` returning `null` on first call
+- Fixed client cache fields not marked as `volatile`
 
 ### Removed
 - The Serene Seasons Seasonal Clock has been removed by default, though it can be re-enabled using the `sereneseasonsclock` setting mentioned above
 - By default, you are no longer prompted to download the asset files unless you enable `sereneseasonsclock` to download its corresponding textures
+- `guiFactory` removed due to migration to the `Config` notation
+- References to `ConfigLoader` removed
+- Unnecessary imports removed (`ConfigLoader`, `AgriculturalConfig`, `TemporalConfig` in some files)
+- `ChronometerAnimationState` method removed from `ItemCalendar`
+- Duplicate ice and snow logic removed from `ClimateRecalculationHandler.processChunk`
+- `SeasonStateAdapter` dead code removed from `SeasonalityCompatAdapter`
+- Unnecessary line break containing `ResourceLocation` removed
 
 ---
 
