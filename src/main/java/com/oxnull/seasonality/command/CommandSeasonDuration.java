@@ -22,6 +22,7 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 
@@ -57,7 +58,7 @@ public class CommandSeasonDuration extends CommandBase {
         String sub = args[0].toLowerCase();
         switch(sub) {
             case "show":
-                msg(sender, SeasonDurationService.describe(world));
+                sender.sendMessage(SeasonDurationService.describe(world));
                 return;
             case "mode": {
                 if(args.length < 2) {
@@ -68,7 +69,7 @@ public class CommandSeasonDuration extends CommandBase {
                     throw new CommandException("Invalid mode: %s", args[1]);
                 }
                 SeasonDurationService.setMode(world, mode);
-                ok(sender, "commands.seasonality.seasonduration.mode.durationmode.ok" + mode);
+                ok(sender, "commands.seasonality.seasonduration.mode.durationmode.ok", mode);
                 return;
             } case "year": {
                 if(args.length < 2) {
@@ -85,7 +86,8 @@ public class CommandSeasonDuration extends CommandBase {
                 int idx = seasonIndex(args[1]);
                 int days = parseInt(args[2], 1, 3650);
                 SeasonDurationService.setSeasonDays(world, idx, days);
-                ok(sender, "commands.seasonality.seasonduration.season.ok " + new TextComponentTranslation(SEASONS.get(idx)), days);
+                ITextComponent seasonName = new TextComponentTranslation("seasonality.season." + SEASONS.get(idx));
+				ok(sender, "commands.seasonality.seasonduration.season.ok", seasonName, days);
                 return;
             } case "subphase": {
                 if(args.length < 13) {
@@ -109,7 +111,8 @@ public class CommandSeasonDuration extends CommandBase {
                     error("commands.seasonality.seasonduration.random.errormaxthanmin");
                 }
                 SeasonDurationService.setRandomRange(world, idx, min, max);
-                ok(sender, SEASONS.get(idx) + " a random number between " + min + " and " + max + " days");
+                ITextComponent seasonName = new TextComponentTranslation("seasonality.season." + SEASONS.get(idx));
+				ok(sender, "commands.seasonality.seasonduration.random.ok", seasonName, min, max);
                 return;
             } case "reset":
                 SeasonDurationService.reset(world);

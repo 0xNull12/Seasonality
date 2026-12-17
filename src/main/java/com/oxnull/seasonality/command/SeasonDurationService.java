@@ -10,7 +10,10 @@ import com.oxnull.seasonality.season.TemporalSavedData;
 import com.oxnull.seasonality.season.duration.DurationMode;
 import com.oxnull.seasonality.season.duration.DurationSettings;
 import com.oxnull.seasonality.season.duration.AnnualSchedule;
+
 import net.minecraft.world.World;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentTranslation;
 
 // Changes in Duration by world
 public final class SeasonDurationService {
@@ -58,7 +61,7 @@ public final class SeasonDurationService {
         TemporalManager.sendSeasonUpdate(w);
     }
 
-    public static String describe(World w) {
+    public static ITextComponent describe(World w) {
         TemporalSavedData data = TemporalManager.getTemporalSavedData(w);
         DurationSettings s = data.getSettings();
         int dayDuration = Math.max(1, TemporalCalendar.ZERO.getDayDuration());
@@ -80,9 +83,14 @@ public final class SeasonDurationService {
         int mcDays = remaining / dayDuration;
         int mcHours = (int) ((remaining % dayDuration) * 24L / dayDuration);
 
-        return "Mode: " + s.mode
-                + " | Year: " + (yearTicks / dayDuration) + " days"
-                + " | Phase: " + phase
-                + " | Remaining: " + mcDays + "d " + mcHours + "h";
+        ITextComponent phaseName = new TextComponentTranslation("commands.seasonality.phase." + phase.name().toLowerCase());
+		return new TextComponentTranslation(
+			"commands.seasonality.seasonduration.show",
+			s.mode.name(),
+			(yearTicks / dayDuration),
+			phaseName,
+			mcDays,
+			mcHours
+		);
     }
 }
