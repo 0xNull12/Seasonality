@@ -22,7 +22,9 @@ import com.oxnull.seasonality.api.config.SyncedConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.season.duration.DurationMode;
 import com.oxnull.seasonality.season.duration.DurationSettings;
+
 import net.minecraftforge.common.config.Config;
+
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -153,22 +155,53 @@ public class TemporalConfig {
     }
 
     public static void bake() {
+        // Time settings
         SyncedConfig.addOption(SeasonalityOption.DAY_DURATION, String.valueOf(time.dayDuration));
         SyncedConfig.addOption(SeasonalityOption.SUB_SEASON_DURATION, String.valueOf(time.subSeasonDuration));
         SyncedConfig.addOption(SeasonalityOption.STARTING_SUB_SEASON, String.valueOf(time.startingSubSeason));
         SyncedConfig.addOption(SeasonalityOption.PROGRESS_SEASON_WHILE_OFFLINE, String.valueOf(time.progressSeasonWhileOffline));
         SyncedConfig.addOption(SeasonalityOption.ADVANCE_SEASON_WHILE_SLEEPING, String.valueOf(time.advanceSeasonWhileSleeping));
         SyncedConfig.addOption(SeasonalityOption.CHANGE_DAYLIGHT_WITH_SEASONS, String.valueOf(time.changeDaylightWithSeasons));
+
+        // Weather settings
+        SyncedConfig.addOption(SeasonalityOption.GENERATE_SNOW, String.valueOf(weather.generateSnow));
+        SyncedConfig.addOption(SeasonalityOption.GENERATE_ICE, String.valueOf(weather.generateIce));
+        SyncedConfig.addOption(SeasonalityOption.CHANGE_WEATHER_FREQUENCY, String.valueOf(weather.changeWeatherFrequency));
+        SyncedConfig.addOption(SeasonalityOption.DISABLE_SEASONAL_SNOW, String.valueOf(weather.disableSeasonalSnow));
+
+        // Aesthetic settings
+        SyncedConfig.addOption(SeasonalityOption.CHANGE_GRASS_COLOUR, String.valueOf(aesthetics.changeGrassColour));
+        SyncedConfig.addOption(SeasonalityOption.CHANGE_FOLIAGE_COLOUR, String.valueOf(aesthetics.changeFoliageColour));
+        SyncedConfig.addOption(SeasonalityOption.CHANGE_BIRCH_COLOUR, String.valueOf(aesthetics.changeBirchColour));
+
         Set<Integer> newCache = new HashSet<>();
         for(String dimStr : dimensions.whitelistedDimensions) {
+            if(newCache.isEmpty()) {
+                Seasonality.LOGGER.warn("No valid dimensions in whitelist, defaulting to overworld (0)");
+                newCache.add(0);
+            }
             try {
                 newCache.add(Integer.parseInt(dimStr.trim()));
             } catch (NumberFormatException e) {
                 Seasonality.LOGGER.warn("Invalid dimension ID in the configuration: '{}'", dimStr);
             }
         }
-        
         whitelistedDimensionsCache = Collections.unmodifiableSet(newCache);
+
+        // Duration settings
+        SyncedConfig.addOption(SeasonalityOption.DURATION_MODE, durations.durationMode);
+        SyncedConfig.addOption(SeasonalityOption.YEAR_LENGTH_DAYS, String.valueOf(durations.yearLengthDays));
+        SyncedConfig.addOption(SeasonalityOption.USE_SEASON_WEIGHTS, String.valueOf(durations.useSeasonWeights));
+        
+        // Arrays must be converted to comma-separated strings
+        SyncedConfig.addOption(SeasonalityOption.SEASON_DAYS, arrayToString(durations.seasonDays));
+        SyncedConfig.addOption(SeasonalityOption.SUB_PHASE_DAYS, arrayToString(durations.subPhaseDays));
+        SyncedConfig.addOption(SeasonalityOption.RANDOM_MIN_DAYS, arrayToString(durations.randomMin));
+        SyncedConfig.addOption(SeasonalityOption.RANDOM_MAX_DAYS, arrayToString(durations.randomMax));
+
+        // WHITELISTED_DIMENSIONS
+        SyncedConfig.addOption(SeasonalityOption.WHITELISTED_DIMENSIONS, arrayToString(dimensions.whitelistedDimensions));
+
         DurationSettings d = new DurationSettings();
         d.mode = DurationMode.parse(durations.durationMode);
         d.yearLengthDays = durations.yearLengthDays;
@@ -181,6 +214,34 @@ public class TemporalConfig {
         defaultDuration = d;
     }
 
+    private static String arrayToString(int[] arr) {
+        if(arr == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for(int i = 0; i < arr.length; i++) {
+            if(i > 0) {
+                sb.append(",");
+            }
+            sb.append(arr[i]);
+        }
+        return sb.toString();
+    }
+
+    private static String arrayToString(String[] arr) {
+        if(arr == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for(int i = 0; i < arr.length; i++) {
+            if(i > 0) {
+                sb.append(",");
+            }
+            sb.append(arr[i]);
+        }
+        return sb.toString();
+    }
+
     private static void copyIntArray(int[] src, int[] dst, int[] def) {
         for(int i = 0; i < dst.length; i++) {
             dst[i] = (src != null && i < src.length) ? src[i] : def[i];
@@ -188,12 +249,45 @@ public class TemporalConfig {
     }
 
     public static boolean isDimensionWhitelisted(int dimension) {
+        String csv = SyncedConfig.getValue(SeasonalityOption.WHITELISTED_DIMENSIONS);
+        if(csv != null && !csv.isEmpty()) {
+            for(String s : csv.split(",")) {
+                try {
+                    if(Integer.parseInt(s.trim()) == dimension) {
+                        return true;
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+            return false;
+        }
         return whitelistedDimensionsCache.contains(dimension);
     }
 
     public static DurationSettings getDefaultDurationSettings() {
-        DurationSettings copy = new DurationSettings();
-        copy.copyFrom(defaultDuration);
-        return copy;
+        DurationSettings d = new DurationSettings();
+        d.mode = DurationMode.parse(SyncedConfig.getValue(SeasonalityOption.DURATION_MODE));
+        d.yearLengthDays = SyncedConfig.getIntValue(SeasonalityOption.YEAR_LENGTH_DAYS);
+        d.useSeasonWeights = Boolean.parseBoolean(SyncedConfig.getValue(SeasonalityOption.USE_SEASON_WEIGHTS));
+        parseCsv(SyncedConfig.getValue(SeasonalityOption.SEASON_DAYS), d.seasonDays, new int[]{24,24,24,24});
+        parseCsv(SyncedConfig.getValue(SeasonalityOption.SUB_PHASE_DAYS), d.subPhaseDays, new int[]{8,8,8,8,8,8,8,8,8,8,8,8});
+        parseCsv(SyncedConfig.getValue(SeasonalityOption.RANDOM_MIN_DAYS), d.randomMin, new int[]{6,10,6,6});
+        parseCsv(SyncedConfig.getValue(SeasonalityOption.RANDOM_MAX_DAYS), d.randomMax, new int[]{14,26,14,30});
+        d.sanitize();
+        return d;
+    }
+
+    private static void parseCsv(String csv, int[] dst, int[] def) {
+        if(csv == null || csv.isEmpty()) {
+            System.arraycopy(def, 0, dst, 0, Math.min(def.length, dst.length));
+            return;
+        }
+        String[] parts = csv.split(",");
+        for(int i = 0; i < dst.length; i++) {
+            try {
+                dst[i] = i < parts.length ? Integer.parseInt(parts[i].trim()) : def[i];
+            } catch (NumberFormatException e) {
+                dst[i] = def[i];
+            }
+        }
     }
 }
