@@ -19,6 +19,7 @@ package com.oxnull.seasonality.season;
 import com.oxnull.seasonality.season.duration.AnnualSchedule;
 import com.oxnull.seasonality.season.duration.DurationSettings;
 import com.oxnull.seasonality.season.duration.ScheduleBuilder;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.storage.WorldSavedData;
 
@@ -29,6 +30,8 @@ public class TemporalSavedData extends WorldSavedData {
     public int seasonCycleTicks;
     private final DurationSettings settings = new DurationSettings();
     private AnnualSchedule schedule;
+    private TemporalCalendar cachedCalendar;
+    private int cachedCalendarTicks = -1;
     public TemporalSavedData() {
         this(DATA_IDENTIFIER);
     }
@@ -43,6 +46,14 @@ public class TemporalSavedData extends WorldSavedData {
     }
     public boolean isScheduled() {
         return settings.mode.usesSchedule() && schedule != null;
+    }
+
+    public TemporalCalendar getCalendar() {
+        if(cachedCalendar == null || cachedCalendarTicks != seasonCycleTicks) {
+            cachedCalendar = new TemporalCalendar(seasonCycleTicks);
+            cachedCalendarTicks = seasonCycleTicks;
+        }
+        return cachedCalendar;
     }
 
     // Create the schedule if the mode requires it and it doesn't exist yet
