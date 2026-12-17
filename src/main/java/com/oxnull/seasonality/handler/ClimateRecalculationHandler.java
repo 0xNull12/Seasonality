@@ -81,17 +81,25 @@ public class ClimateRecalculationHandler {
 
 		int budget = Math.max(1, ClimateConfig.general.chunksPerTick);
 		int processed = 0;
+		int maxAttempts = recalculationQueue.size();
+		int attempts = 0;
 		AnnualSeason.SubPhase subPhase = SeasonalityAPI.getTemporalState(world).getSubPhase();
-
-		while(processed < budget && !recalculationQueue.isEmpty()) {
+		while(processed < budget && attempts < maxAttempts && !recalculationQueue.isEmpty()) {
+			attempts++;
 			Chunk chunk = recalculationQueue.poll();
-            if(chunk != null) {
-                queuedChunks.remove(chunk);
-            }
-			if(chunk == null || chunk.unloadQueued || !chunk.isLoaded()) {
-                continue;
-            }
-            processChunk(world, chunk, subPhase);
+			if(chunk == null) {
+				continue;
+			}
+			queuedChunks.remove(chunk);
+
+			if(chunk.unloadQueued || !chunk.isLoaded()) {
+				continue;
+			}
+
+			if(!areNeighborsLoaded(world.getChunkProvider(), chunk)) {
+				continue;
+			}
+			processChunk(world, chunk, subPhase);
 			ChunkTimestampTracker.setChunkTimeStamp(chunk, currentTimeMinutes());
 			processed++;
 		}
@@ -117,9 +125,14 @@ public class ClimateRecalculationHandler {
         World world = event.getWorld();
         if (!isRecalculationEnabled(world)) return;
         Chunk chunk = event.getChunk();
-        if (needsRecalculation(chunk, currentTimeMinutes(), getDelayMinutes())) {
-            recalculationQueue.offer(chunk);
-        }
+        int now = currentTimeMinutes();
+        int delay = getDelayMinutes();
+        enqueueIfNeeded(chunk, now, delay);
+        IChunkProvider provider = world.getChunkProvider();
+        enqueueIfNeeded(provider.getLoadedChunk(chunk.x - 1, chunk.z), now, delay);
+        enqueueIfNeeded(provider.getLoadedChunk(chunk.x + 1, chunk.z), now, delay);
+        enqueueIfNeeded(provider.getLoadedChunk(chunk.x, chunk.z - 1), now, delay);
+        enqueueIfNeeded(provider.getLoadedChunk(chunk.x, chunk.z + 1), now, delay);
     }
 
     private boolean needsRecalculation(Chunk chunk, int currentTime, int delayMinutes) {
@@ -163,12 +176,10 @@ public class ClimateRecalculationHandler {
 		byte[] biomeIds = chunk.getBiomeArray();
 		BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
 		boolean changed = false;
-
-		for (int x = 0; x < 16; ++x) {
-			for (int z = 0; z < 16; ++z) {
-				if (!neighborsLoaded(provider, chunk, x, z)) continue;
+		for(int x = 0; x < 16; ++x) {
+			for(int z = 0; z < 16; ++z) {
 				Biome biome = Biome.getBiomeForId(biomeIds[(z << 4) | x] & 255);
-				if (biome == null) continue;
+				if(biome == null) continue;
 
 				mutablePos.setPos(baseX + x, 0, baseZ + z);
 				BlockPos precipPos = chunk.getPrecipitationHeight(mutablePos);
@@ -214,15 +225,27 @@ public class ClimateRecalculationHandler {
 		return true;
 	}
 
-    @SubscribeEvent
-    public void onChunkUnLoaded(ChunkEvent.Unload event) {
-        World world = event.getWorld();
-        if(world.isRemote || world.provider.getDimension() != 0) {
-            return;
-        }
-        recalculationQueue.remove(event.getChunk());
-        queuedChunks.remove(event.getChunk());
+    private static boolean areNeighborsLoaded(IChunkProvider provider, Chunk chunk) {
+        return provider.getLoadedChunk(chunk.x - 1, chunk.z) != null && provider.getLoadedChunk(chunk.x + 1, chunk.z) != null
+            && provider.getLoadedChunk(chunk.x, chunk.z - 1) != null && provider.getLoadedChunk(chunk.x, chunk.z + 1) != null;
     }
+
+    private void enqueueIfNeeded(Chunk chunk, int currentTime, int delay) {
+        if(chunk != null && chunk.isLoaded() && !chunk.unloadQueued && needsRecalculation(chunk, currentTime, delay)) {
+            if(queuedChunks.add(chunk)) {
+                recalculationQueue.offer(chunk);
+            }
+        }
+    }
+
+    @SubscribeEvent
+	public void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload event) {
+		if(!event.getWorld().isRemote && event.getWorld().provider.getDimension() == 0) {
+			recalculationQueue.clear();
+			queuedChunks.clear();
+			trackedPlayerChunks.clear();
+		}
+	}
 
     @SubscribeEvent
     public void playerJoined(PlayerEvent.PlayerLoggedInEvent event) {
