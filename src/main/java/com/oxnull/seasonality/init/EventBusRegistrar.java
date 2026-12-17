@@ -26,6 +26,7 @@ import com.oxnull.seasonality.handler.season.*;
 import com.oxnull.seasonality.season.TemporalCalendar;
 import com.oxnull.seasonality.util.SeasonalColorUtil;
 import com.oxnull.seasonality.core.Seasonality;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.biome.BiomeColorHelper;
 import net.minecraftforge.common.MinecraftForge;
