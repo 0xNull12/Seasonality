@@ -29,11 +29,11 @@ import com.oxnull.seasonality.season.TemporalCalendar;
 import com.oxnull.seasonality.season.TemporalSavedData;
 import com.oxnull.seasonality.season.duration.AnnualSchedule;
 import com.oxnull.seasonality.season.ScheduledCalendar;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.MapStorage;
@@ -43,18 +43,17 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
-    public static final Map<Integer, Integer> clientCycleTicks = new HashMap<>();
-    public static final Map<Integer, AnnualSchedule> clientSchedules = new HashMap<>();
-    private static int cachedClientTick = -1;
-    private static int cachedClientDim = Integer.MIN_VALUE;
-    private static TemporalCalendar cachedClientCalendar;
-    private static ITemporalState cachedClientState;
-    private static AnnualSchedule cachedClientSchedule;
-    private static final Map<Integer, CachedState> SERVER_CACHE = new HashMap<>();
+    public static final Map<Integer, Integer> clientCycleTicks = new ConcurrentHashMap<>();
+    public static final Map<Integer, AnnualSchedule> clientSchedules = new ConcurrentHashMap<>();
+    private static volatile int cachedClientTick = -1;
+    private static volatile int cachedClientDim = Integer.MIN_VALUE;
+    private static volatile TemporalCalendar cachedClientCalendar;
+    private static volatile ITemporalState cachedClientState;
+    private static volatile AnnualSchedule cachedClientSchedule;
 
     @SubscribeEvent
     public void onWorldTick(TickEvent.WorldTickEvent event) {
@@ -94,20 +93,22 @@ public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (Minecraft.getMinecraft().player == null || event.phase != TickEvent.Phase.END) return;
-        
+        if(Minecraft.getMinecraft().player != null) {
+            CycleSyncPacket.flushPendingSyncs();
+        }
+        if(Minecraft.getMinecraft().player == null || event.phase != TickEvent.Phase.END) {
+            return;
+        }
+
         int dimension = Minecraft.getMinecraft().player.dimension;
-        if (!TemporalConfig.isDimensionWhitelisted(dimension)) return;
+        if(!TemporalConfig.isDimensionWhitelisted(dimension)) {
+            return;
+        }
 
         int currentTicks = clientCycleTicks.merge(dimension, 1, Integer::sum);
         AnnualSchedule sch = clientSchedules.get(dimension);
         long total = (sch != null) ? sch.totalTicks() : TemporalCalendar.ZERO.getCycleDuration();
-        if(total > 0 && currentTicks >= total) { 
-            clientCycleTicks.put(dimension, 0);
-        }
-        int cycleDuration = TemporalCalendar.ZERO.getCycleDuration();
-        
-        if (cycleDuration > 0 && currentTicks >= cycleDuration) {
+        if(total > 0 && currentTicks >= total) {
             clientCycleTicks.put(dimension, 0);
         }
     }
@@ -184,13 +185,6 @@ public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
         return cachedClientState;
     }
     
-    private static final class CachedState {
-        int ticks, dayDuration; AnnualSchedule schedule; ITemporalState state;
-        CachedState(int t, int d, AnnualSchedule s, ITemporalState st) {
-            ticks = t; dayDuration = d; schedule = s; state = st;
-        }
-    }
-    
     public static void applyClientSchedule(int dim, int[] phaseTicks) {
         if(phaseTicks != null && phaseTicks.length == AnnualSchedule.PHASES) {
             clientSchedules.put(dim, AnnualSchedule.of(phaseTicks));
@@ -201,7 +195,7 @@ public class TemporalManager implements SeasonalityAPI.ITemporalDataProvider {
 
     @Override
     public ITemporalState getServerTemporalState(World world) {
-        return new TemporalCalendar(getTemporalSavedData(world).seasonCycleTicks);
+        return getTemporalSavedData(world).getCalendar();
     }
 
     @Override
