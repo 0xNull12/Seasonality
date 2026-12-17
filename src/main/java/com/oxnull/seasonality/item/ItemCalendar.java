@@ -44,19 +44,20 @@ public class ItemCalendar extends Item {
                 if(world == null && holder != null) {
                     world = holder.world;
                 }
-
-                if(world == null) return 0.0F; 
+                if(world == null) {
+                    return 0.0F;
+                }
 
                 int dimension = world.provider.getDimension();
-                if (TemporalConfig.isDimensionWhitelisted(dimension)) {
-                    int randomPhase = (int) ((world.getTotalWorldTime() / 10) % 12L);
-                    return (float) randomPhase / 12.0F;
-                } 
+                if(!TemporalConfig.isDimensionWhitelisted(dimension)) {
+                    return 0.0F;
+                }
 
                 ITemporalState state = SeasonalityAPI.getTemporalState(world);
                 if(state == null) {
                     return 0.0F;
                 }
+
                 int phaseIndex;
                 if(state instanceof ScheduledCalendar) {
                     phaseIndex = ((ScheduledCalendar) state).phaseIndex();
@@ -65,8 +66,7 @@ public class ItemCalendar extends Item {
                     if(cycleDuration <= 0) {
                         return 0.0F;
                     }
-                    double progreso = (double) state.getCycleTicks() / (double) cycleDuration;
-                    phaseIndex = MathHelper.floor(MathHelper.positiveModulo((float) progreso, 1.0F));
+                    phaseIndex = (int) ((long) state.getCycleTicks() * 12L / cycleDuration);
                 }
                 phaseIndex = MathHelper.clamp(phaseIndex, 0, 11);
                 return (float) phaseIndex / 12.0F;
