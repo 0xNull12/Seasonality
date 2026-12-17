@@ -24,6 +24,7 @@ import com.oxnull.seasonality.config.TemporalConfig;
 import com.oxnull.seasonality.core.Seasonality;
 import com.oxnull.seasonality.data.ChunkTimestampTracker;
 import com.oxnull.seasonality.season.SeasonalityASMHelper;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -38,15 +39,16 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
-import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class ClimateRecalculationHandler {
-    private static final Queue<Chunk> recalculationQueue = new ArrayDeque<>();
-    private static final ConcurrentHashMap<String, Long> trackedPlayerChunks = new ConcurrentHashMap<>();    
+    private static final Queue<Chunk> recalculationQueue = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentHashMap<String, Long> trackedPlayerChunks = new ConcurrentHashMap<>();
+    private static final Set<Chunk> queuedChunks = ConcurrentHashMap.newKeySet();
     private int recalculationCooldown = 0;
     private boolean isRecalculationEnabled(World world) {
         return !world.isRemote && world.provider.getDimension() == 0 && ClimateConfig.general.shouldRecalculateSnow;
@@ -81,10 +83,15 @@ public class ClimateRecalculationHandler {
 		int processed = 0;
 		AnnualSeason.SubPhase subPhase = SeasonalityAPI.getTemporalState(world).getSubPhase();
 
-		while (processed < budget && !recalculationQueue.isEmpty()) {
+		while(processed < budget && !recalculationQueue.isEmpty()) {
 			Chunk chunk = recalculationQueue.poll();
-			if (chunk == null || chunk.unloadQueued || !chunk.isLoaded()) continue;
-			processChunk(world, chunk, subPhase);
+            if(chunk != null) {
+                queuedChunks.remove(chunk);
+            }
+			if(chunk == null || chunk.unloadQueued || !chunk.isLoaded()) {
+                continue;
+            }
+            processChunk(world, chunk, subPhase);
 			ChunkTimestampTracker.setChunkTimeStamp(chunk, currentTimeMinutes());
 			processed++;
 		}
@@ -93,11 +100,11 @@ public class ClimateRecalculationHandler {
     private void scheduleChunksAroundPlayer(World world, int centerX, int centerZ, int currentTime) {
         int radius = 5;
         int delay = getDelayMinutes();
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = -radius; z <= radius; z++) {
+        for(int x = -radius; x <= radius; x++) {
+            for(int z = -radius; z <= radius; z++) {
                 Chunk chunk = world.getChunkProvider().getLoadedChunk(centerX + x, centerZ + z);
-                if (chunk != null && chunk.isLoaded() && needsRecalculation(chunk, currentTime, delay)) {
-                    if (!recalculationQueue.contains(chunk)) {
+                if(chunk != null && chunk.isLoaded() && needsRecalculation(chunk, currentTime, delay)) {
+                    if(queuedChunks.add(chunk)) {
                         recalculationQueue.offer(chunk);
                     }
                 }
@@ -166,9 +173,16 @@ public class ClimateRecalculationHandler {
 				mutablePos.setPos(baseX + x, 0, baseZ + z);
 				BlockPos precipPos = chunk.getPrecipitationHeight(mutablePos);
 				BlockPos downPos = precipPos.down();
+                float temp = SeasonalityASMHelper.getFloatTemperature(subPhase, biome, precipPos);
+                if(temp >= 0.15F && !world.canBlockFreezeWater(precipPos.down())) {
+                    continue;
+                }
+
                 if(world.canBlockFreezeWater(downPos)) {
                     if(!TemporalConfig.weather.generateIce) { 
-                        // It does nothing if it is turned off by default in winter
+                        if(world.getBlockState(downPos).getBlock() == Blocks.ICE) {
+                            world.setBlockState(downPos, Blocks.WATER.getDefaultState(), 2);
+                        }
                     } else {
                         changed |= world.setBlockState(downPos, Blocks.ICE.getDefaultState(), 2);
                     }
@@ -179,18 +193,11 @@ public class ClimateRecalculationHandler {
                         changed |= world.setBlockState(precipPos, Blocks.SNOW_LAYER.getDefaultState(), 2);
                     }
                 }
-
-				if (world.canBlockFreezeWater(downPos)) {
-					changed |= world.setBlockState(downPos, Blocks.ICE.getDefaultState(), 2);
-				}
-				if (world.canSnowAt(precipPos, true)) {
-					changed |= world.setBlockState(precipPos, Blocks.SNOW_LAYER.getDefaultState(), 2);
-				}
-				if (SeasonalityASMHelper.getFloatTemperature(subPhase, biome, precipPos) >= 0.15F) {
-					if (chunk.getBlockState(downPos).getBlock() == Blocks.ICE) {
+				if(SeasonalityASMHelper.getFloatTemperature(subPhase, biome, precipPos) >= 0.15F) {
+					if(chunk.getBlockState(downPos).getBlock() == Blocks.ICE) {
 						changed |= world.setBlockState(downPos, Blocks.WATER.getDefaultState(), 2);
 					}
-					if (chunk.getBlockState(precipPos).getBlock() == Blocks.SNOW_LAYER) {
+					if(chunk.getBlockState(precipPos).getBlock() == Blocks.SNOW_LAYER) {
 						changed |= world.setBlockState(precipPos, Blocks.AIR.getDefaultState(), 2);
 					}
 				}
@@ -210,8 +217,11 @@ public class ClimateRecalculationHandler {
     @SubscribeEvent
     public void onChunkUnLoaded(ChunkEvent.Unload event) {
         World world = event.getWorld();
-        if (world.isRemote || world.provider.getDimension() != 0) return;
+        if(world.isRemote || world.provider.getDimension() != 0) {
+            return;
+        }
         recalculationQueue.remove(event.getChunk());
+        queuedChunks.remove(event.getChunk());
     }
 
     @SubscribeEvent
