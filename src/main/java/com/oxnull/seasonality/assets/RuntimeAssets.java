@@ -26,8 +26,8 @@
 
 package com.oxnull.seasonality.assets;
 
-import com.google.gson.*;
 import com.oxnull.seasonality.core.Seasonality;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
 import net.minecraft.client.resources.IResourcePack;
@@ -37,6 +37,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import com.google.gson.*;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
@@ -49,7 +50,6 @@ import java.util.Set;
  * that cannot be legally distributed inside the mod JAR due to CC BY-NC-ND 4.0 licensing
  */
 public class RuntimeAssets {
-
     private static final String ASSETS_DIR = "config/seasonality/assets/";
     private static GeneratedResourcePack runtimePack;
 
@@ -115,7 +115,8 @@ public class RuntimeAssets {
                             + "and cannot be distributed directly by this mod due to CC BY-NC-ND 4.0 licensing.\n"
                             + "You can choose to download them directly from the official sources "
                             + "by clicking 'Download', or continue without them (visual issues may occur).\n"
-                            + "You may need to reload resources (F3+T) or restart the game after downloading."
+                            + "You may need to reload resources (F3+T) or restart the game after downloading.\n"
+                            + "If you don't want this, please disable Serene Seasons Clock in the settings to continue without the missing texture"
             );
             textArea.setLineWrap(true);
             textArea.setWrapStyleWord(true);
@@ -156,7 +157,7 @@ public class RuntimeAssets {
                 if (!file.exists()) {
                     file.getParentFile().mkdirs();
                     try (InputStream in = new URL(url).openStream();
-                         FileOutputStream out = new FileOutputStream(file)) {
+                        FileOutputStream out = new FileOutputStream(file)) {
                         byte[] buffer = new byte[4096];
                         int bytesRead;
                         while ((bytesRead = in.read(buffer)) != -1) {
@@ -186,8 +187,7 @@ public class RuntimeAssets {
                     int index = 0;
                     for (int y = 0; y < 2; y++) {
                         for (int x = 0; x < 2; x++) {
-                            saveTexture(image.getSubimage(x * halfWidth, y * halfHeight, halfWidth, halfHeight), 
-                                       basePath + name + "_" + index++ + ".png");
+                            saveTexture(image.getSubimage(x * halfWidth, y * halfHeight, halfWidth, halfHeight), basePath + name + "_" + index++ + ".png");
                         }
                     }
                 }
