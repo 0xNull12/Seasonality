@@ -17,12 +17,16 @@
 package com.oxnull.seasonality.handler.season;
 
 import com.oxnull.seasonality.api.season.AnnualSeason;
+import com.oxnull.seasonality.api.season.ITemporalState;
 import com.oxnull.seasonality.api.season.SeasonalityAPI;
 import com.oxnull.seasonality.config.BiomeClimateRegistry;
+import com.oxnull.seasonality.config.ClimateConfig;
 import com.oxnull.seasonality.config.TemporalConfig;
 import com.oxnull.seasonality.season.SeasonalityASMHelper;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockIce;
+import net.minecraft.block.BlockSnow;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -31,41 +35,49 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.Iterator;
 
 public class StochasticClimateHandler {
     @SubscribeEvent
     public void onWorldTick(TickEvent.WorldTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.side != net.minecraftforge.fml.relauncher.Side.SERVER) return;
+        if(event.phase != TickEvent.Phase.END || event.side != Side.SERVER) return;
 
         WorldServer world = (WorldServer) event.world;
         if (!TemporalConfig.isDimensionWhitelisted(world.provider.getDimension())) return;
 
-        AnnualSeason.SubPhase subPhase = SeasonalityAPI.getTemporalState(world).getSubPhase();
+        ITemporalState state = SeasonalityAPI.getTemporalState(world);
+        AnnualSeason.SubPhase subPhase = state.getSubPhase();
         AnnualSeason season = subPhase.getParentSeason();
 
         if(TemporalConfig.weather.changeWeatherFrequency) {
             handleWeatherChanges(world, season);
         }
 
-        if(season == AnnualSeason.WINTER) return;
+        boolean melting = season != AnnualSeason.WINTER;
+        boolean accumulating = ClimateConfig.general.enableSnowAccumulation && !TemporalConfig.weather.disableSeasonalSnow;
+        if(!melting && !accumulating) {
+            return;
+        }
 
-        int randChance;
+        int meltChance;
         switch (subPhase) {
             case EARLY_SPRING:
-                randChance = 16;
+                meltChance = 16;
                 break;
             case MID_SPRING:
-                randChance = 12;
+                meltChance = 12;
                 break;
             case LATE_SPRING:
-                randChance = 8;
+                meltChance = 8;
                 break;
             default:
-                randChance = 4;
+                meltChance = 4;
                 break;
         }
+        int accumChance = Math.max(1, ClimateConfig.general.snowAccumulationChance);
+        int maxLayers = Math.max(1, Math.min(8, ClimateConfig.general.maxSnowLayers));
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         Iterator<Chunk> iterator = world.getPersistentChunkIterable(world.getPlayerChunkMap().getChunkIterator());
@@ -74,7 +86,9 @@ public class StochasticClimateHandler {
             if(chunk == null || !chunk.isLoaded() || chunk.unloadQueued) {
                 continue;
             }
-            if(world.rand.nextInt(randChance) != 0) {
+            boolean tryMelt = melting && world.rand.nextInt(meltChance) == 0;
+            boolean tryAccumulate = accumulating && world.rand.nextInt(accumChance) == 0;
+            if(!tryMelt && !tryAccumulate) {
                 continue;
             }
             int baseX = chunk.x << 4;
@@ -92,28 +106,56 @@ public class StochasticClimateHandler {
             if (topY <= 0) {
                 continue;
             }
-
             pos.setPos(px, topY, pz);
-            if(SeasonalityASMHelper.getFloatTemperature(world, biome, pos) < 0.15F) {
-                continue;
-            }
-
-            IBlockState topState = chunk.getBlockState(pos);
-            Block topBlock = topState.getBlock();
-            if(topBlock == Blocks.SNOW_LAYER) {
-                world.setBlockToAir(pos);
-                continue;
-            }
-            if(topBlock == Blocks.ICE) {
-                ((BlockIce) Blocks.ICE).turnIntoWater(world, pos);
-                continue;
-            }
-            if(!topState.isOpaqueCube() && topY - 1 >= 0) {
-                pos.setPos(px, topY - 1, pz);
-                if(chunk.getBlockState(pos).getBlock() == Blocks.ICE) {
-                    ((BlockIce) Blocks.ICE).turnIntoWater(world, pos);
+            float temperature = SeasonalityASMHelper.getFloatTemperature(world, biome, pos);
+            if(temperature >= 0.15F) {
+                if(tryMelt) {
+                    meltAt(world, chunk, pos, topY);
                 }
+            } else if(tryAccumulate) {
+                accumulateAt(world, chunk, pos, state, biome, maxLayers);
             }
+        }
+    }
+
+    private void meltAt(WorldServer world, Chunk chunk, BlockPos.MutableBlockPos pos, int topY) {
+        IBlockState topState = chunk.getBlockState(pos);
+        Block topBlock = topState.getBlock();
+
+        if(topBlock == Blocks.SNOW_LAYER) {
+            int layers = topState.getValue(BlockSnow.LAYERS);
+            if(ClimateConfig.general.gradualSnowMelt && layers > 1) {
+                world.setBlockState(pos, topState.withProperty(BlockSnow.LAYERS, layers - 1), 2);
+            } else {
+                world.setBlockToAir(pos);
+            }
+            return;
+        }
+        if(topBlock == Blocks.ICE) {
+            ((BlockIce) Blocks.ICE).turnIntoWater(world, pos);
+            return;
+        }
+        if(!topState.isOpaqueCube() && topY - 1 >= 0) {
+            pos.setPos(pos.getX(), topY - 1, pos.getZ());
+            if (chunk.getBlockState(pos).getBlock() == Blocks.ICE) {
+                ((BlockIce) Blocks.ICE).turnIntoWater(world, pos);
+            }
+        }
+    }
+
+    private void accumulateAt(WorldServer world, Chunk chunk, BlockPos pos, ITemporalState state, Biome biome, int maxLayers) {
+        if(BiomeClimateRegistry.isSeasonalSnowDisabled(biome)) {
+            return;
+        }
+        IBlockState current = chunk.getBlockState(pos);
+        Block block = current.getBlock();
+        if(block == Blocks.SNOW_LAYER) {
+            int layers = current.getValue(BlockSnow.LAYERS);
+            if(layers < maxLayers) {
+                world.setBlockState(pos, current.withProperty(BlockSnow.LAYERS, layers + 1), 2);
+            }
+        } else if(block.isAir(current, world, pos) && SeasonalityASMHelper.canSnowAtInSeason(world, pos, true, state)) {
+            world.setBlockState(pos, Blocks.SNOW_LAYER.getDefaultState(), 2);
         }
     }
 

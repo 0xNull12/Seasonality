@@ -32,8 +32,8 @@ public class ClimateConfig {
     public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
         if (event.getModID().equals(Seasonality.MOD_ID)) {
             ConfigManager.sync(Seasonality.MOD_ID, Config.Type.INSTANCE);
-            Seasonality.LOGGER.info("ClimateConfig reloaded in-game: shouldRecalculateSnow={}, delay={}min",
-                    general.shouldRecalculateSnow, general.timeToRecalculateSnow);
+            Seasonality.LOGGER.info("ClimateConfig reloaded in-game: shouldRecalculateSnow={}, chunksPerTick={}, enableSnowAccumulation={}",
+                    general.shouldRecalculateSnow, general.timeToRecalculateSnow, general.chunksPerTick, general.enableSnowAccumulation);
         }
     }
 
@@ -53,5 +53,23 @@ public class ClimateConfig {
         @Config.Comment("If you want to enable the Serene Seasons Season Clock, you can do so here")
         @Config.Name("Serene Seasons Clock")
         public boolean sereneseasonsclock = false;
+
+        @Config.Name("Snow Accumulation")
+        @Config.Comment("If true, snow layers stack over time while the seasonal temperature stays below freezing (0.15). Works in winter and during cold snaps in other seasons")
+        public boolean enableSnowAccumulation = false;
+
+        @Config.Name("Max Snow Layers")
+        @Config.Comment("Maximum layers snow can reach by accumulating. 1 = vanilla single layer, 8 = full block height")
+        @Config.RangeInt(min = 1, max = 8)
+        public int maxSnowLayers = 3;
+
+        @Config.Name("Snow Accumulation Chance")
+        @Config.Comment("1 in N chance per loaded chunk each tick to attempt snow accumulation. Lower = faster piles, higher = lighter CPU usage")
+        @Config.RangeInt(min = 1, max = 1024)
+        public int snowAccumulationChance = 16;
+
+        @Config.Name("Gradual Snow Melt")
+        @Config.Comment("If true, stacked snow melts one layer at a time when the seasonal temperature rises, instead of vanishing instantly")
+        public boolean gradualSnowMelt = true;
     }
 }
